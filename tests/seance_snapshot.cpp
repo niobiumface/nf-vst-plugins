@@ -102,6 +102,25 @@ int main (int argc, char** argv)
         return 0;
     }
 
+    // --stages: feedback raised step by step (0 … 104 %, INIT otherwise), each frame caught in the middle of the echo train
+    if (mode == "--stages")
+    {
+        proc.apvts.state.setProperty ("uiScale", 2, nullptr);
+        const float fb[] = { 0.0f, 15.0f, 30.0f, 45.0f, 60.0f, 75.0f, 90.0f, 104.0f };
+        for (int i = 0; i < 8; ++i)
+        {
+            proc.setCurrentProgram (0);
+            auto* p = proc.apvts.getParameter (params::feedback);
+            p->setValueNotifyingHost (p->convertTo0to1 (fb[i]));
+            proc.prepareToPlay (sr, block);
+            std::unique_ptr<SeanceEditor> ed (static_cast<SeanceEditor*> (proc.createEditor()));
+            Plucks src; src.every = 5.0;
+            play (proc, *ed, src, 1.6);
+            writePng (nativeFrame (*ed), outDir.getChildFile (juce::String::formatted ("stage_%d.png", i)));
+        }
+        return 0;
+    }
+
     if (mode == "--web")
     {
         proc.apvts.state.setProperty ("uiScale", 2, nullptr);

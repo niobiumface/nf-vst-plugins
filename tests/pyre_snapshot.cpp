@@ -82,6 +82,50 @@ int main (int argc, char** argv)
         p->setValueNotifyingHost (p->convertTo0to1 (v));
     };
 
+    // --anim: native 320x184 frame sequences (30 fps, exactly one 2 s bar of the loop) for the n-f.pro animations
+    if (argc > 2 && juce::String (argv[2]) == "--anim")
+    {
+        proc.apvts.state.setProperty ("uiScale", 2, nullptr);
+        struct Anim { const char* name; int preset; };
+        const Anim anims[] = { { "tube", 2 },     // WARM TUBE: licking flames
+                               { "tape", 4 },     // HOT TAPE: low and smoky
+                               { "fuzz", 8 },     // FUZZ BOX: jagged, spitting sparks
+                               { "fold", 11 },    // WITCH HOWL: tearing into blobs
+                               { "embers", 1 } }; // EMBERS: barely glowing
+        for (auto& a : anims)
+        {
+            proc.setCurrentProgram (a.preset);
+            std::unique_ptr<PyreEditor> ed (static_cast<PyreEditor*> (proc.createEditor()));
+            Loop loop;
+            play (proc, *ed, loop, 4.0); // settle: two full bars
+            const auto dir = outDir.getChildFile (juce::String ("anim_") + a.name);
+            dir.createDirectory();
+            for (int f = 0; f < 60; ++f)
+            {
+                play (proc, *ed, loop, 1.0 / 30.0);
+                writePng (nativeFrame (*ed), dir.getChildFile (juce::String::formatted ("f_%03d.png", f)));
+            }
+        }
+        return 0;
+    }
+
+    // --stages: drive raised step by step (0 … 36 dB, tube), each frame caught on a kick
+    if (argc > 2 && juce::String (argv[2]) == "--stages")
+    {
+        proc.apvts.state.setProperty ("uiScale", 2, nullptr);
+        const float drives[] = { 0.0f, 5.0f, 10.0f, 15.0f, 20.0f, 25.0f, 30.0f, 36.0f };
+        for (int i = 0; i < 8; ++i)
+        {
+            proc.setCurrentProgram (0);
+            set (params::drive, drives[i]);
+            std::unique_ptr<PyreEditor> ed (static_cast<PyreEditor*> (proc.createEditor()));
+            Loop loop;
+            play (proc, *ed, loop, 4.1); // ends shortly after a kick
+            writePng (nativeFrame (*ed), outDir.getChildFile (juce::String::formatted ("stage_%d.png", i)));
+        }
+        return 0;
+    }
+
     if (web)
     {
         proc.apvts.state.setProperty ("uiScale", 2, nullptr);

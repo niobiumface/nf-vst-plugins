@@ -2,6 +2,8 @@
 // into PNGs (visual check without a host).
 // Usage: rot_snapshot <outDir>            -> rot_<shot>.png at 3x (with scanlines, like in a DAW)
 //        rot_snapshot <outDir> --web      -> preview.png (native 320x184) for the n-f.pro web preview
+//        rot_snapshot <outDir> --anim     -> anim_<name>/f_000.png ... (native, 30 fps, one bar)
+//        rot_snapshot <outDir> --stages   -> stage_0..7.png (16 ... 1 bit, INIT, native)
 //        rot_snapshot <outDir> --splash   -> splash_NNN.png (native, 20 fps) + splash.wav (the splash sound)
 #include "../plugins/Rot/Source/PluginProcessor.h"
 #include "../plugins/Rot/Source/PluginEditor.h"
@@ -117,6 +119,48 @@ int main (int argc, char** argv)
     }
 
     proc.splashPending = false; // regular shots without the splash
+
+    // --anim: one bar of the loop (2 s, native, 30 fps) per preset, after a warm-up bar
+    if (opt == "--anim")
+    {
+        proc.apvts.state.setProperty ("uiScale", 2, nullptr);
+        struct Anim { const char* name; int preset; };
+        const Anim anims[] = { { "init", 0 }, { "rotting", 2 }, { "gameover", 4 }, { "grave", 7 }, { "onebit", 8 } };
+        for (auto& a : anims)
+        {
+            proc.setCurrentProgram (a.preset);
+            proc.prepareToPlay (sr, block);
+            std::unique_ptr<RotEditor> ed (static_cast<RotEditor*> (proc.createEditor()));
+            Loop loop;
+            play (proc, *ed, loop, 4.0);
+            const auto dir = outDir.getChildFile (juce::String ("anim_") + a.name);
+            dir.createDirectory();
+            for (int f = 0; f < 60; ++f)
+            {
+                play (proc, *ed, loop, 1.0 / 30.0);
+                writePng (nativeFrame (*ed), dir.getChildFile (juce::String::formatted ("f_%03d.png", f)));
+            }
+        }
+        return 0;
+    }
+
+    // --stages: bit depth lowered step by step (16 ... 1 bit, INIT otherwise), native
+    if (opt == "--stages")
+    {
+        proc.apvts.state.setProperty ("uiScale", 2, nullptr);
+        const float b[] = { 16.0f, 12.0f, 10.0f, 8.0f, 6.0f, 4.0f, 2.0f, 1.0f };
+        for (int i = 0; i < 8; ++i)
+        {
+            proc.setCurrentProgram (0);
+            set (params::bits, b[i]);
+            proc.prepareToPlay (sr, block);
+            std::unique_ptr<RotEditor> ed (static_cast<RotEditor*> (proc.createEditor()));
+            Loop loop;
+            play (proc, *ed, loop, 3.1);
+            writePng (nativeFrame (*ed), outDir.getChildFile (juce::String::formatted ("stage_%d.png", i)));
+        }
+        return 0;
+    }
 
     if (opt == "--web")
     {
