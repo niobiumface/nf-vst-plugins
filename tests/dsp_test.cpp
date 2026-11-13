@@ -6,6 +6,7 @@
 #include <dsp/Saturator.h>
 #include <dsp/TapeDelay.h>
 #include <dsp/Bitcrusher.h>
+#include <dsp/ModFx.h>
 #include <cstdio>
 #include <cmath>
 #include <random>
@@ -424,6 +425,87 @@ int main()
                 if (od.process (x) > 0.0f) ++count;
             }
             CHECK (count == 5, "onset detector found %d onsets (want 5: 4 clicks + the tone start) at %.0f Hz", count, fs);
+        }
+
+        // mod fx (Moth): silence stays silent; every mode stays bounded at full feedback; static flanger notch;
+        // phaser wet is allpass (level preserved); chorus with spread is stereo from a mono input
+        {
+            auto make = [fs] (int mode, int voices, float rate, float depth, float fbk, float spread)
+            {
+                auto m = std::make_unique<sdsp::ModFx>();
+                sdsp::ModFx::Params p;
+                p.mode = mode; p.voices = voices; p.rateHz = rate; p.depth = depth; p.feedback = fbk; p.spread = spread;
+                m->setParams (p);
+                m->prepare (fs);
+                return m;
+            };
+            for (int mode = 0; mode < 3; ++mode)
+            {
+                auto m = make (mode, 6, 0.7f, 1.0f, 0.0f, 1.0f);
+                float mx = 0.0f;
+                for (int i = 0; i < 4000; ++i) { float l, r; m->process (0.0f, 0.0f, l, r); mx = std::max ({ mx, std::abs (l), std::abs (r) }); }
+                CHECK (mx == 0.0f, "modfx mode %d makes noise from silence at %.0f Hz", mode, fs);
+
+                for (float fbk : { 0.95f, -0.95f })
+                {
+                    auto m2 = make (mode, 6, 0.3f, 1.0f, fbk, 1.0f);
+                    std::mt19937 rng (3);
+                    std::uniform_real_distribution<float> u (-1.0f, 1.0f);
+                    float peak = 0.0f;
+                    bool finite = true;
+                    for (int i = 0; i < (int) fs * 2; ++i)
+                    {
+                        float l, r;
+                        m2->process (u (rng), u (rng), l, r);
+                        finite = finite && std::isfinite (l) && std::isfinite (r);
+                        peak = std::max ({ peak, std::abs (l), std::abs (r) });
+                    }
+                    CHECK (finite && peak < 12.0f, "modfx mode %d fb %.2f unbounded (peak %f) at %.0f Hz", mode, fbk, peak, fs);
+                }
+            }
+            {
+                // 1 voice, depth 0: d = 0.3 ms -> dry + wet cancels at 1 / (2 d) = 1666.7 Hz
+                auto m = make (sdsp::ModFx::flange, 1, 0.1f, 0.0f, 0.0f, 0.0f);
+                const double f = 1.0 / (2.0 * 0.0003);
+                double sIn = 0.0, sOut = 0.0;
+                for (int i = 0; i < (int) fs; ++i)
+                {
+                    const float x = (float) std::sin (6.283185307 * f * i / fs);
+                    float l, r;
+                    m->process (x, x, l, r);
+                    if (i > (int) fs / 2) { sIn += (double) x * x; sOut += 0.25 * (double) (x + l) * (x + l); }
+                }
+                const float db = 10.0f * (float) std::log10 (sOut / sIn);
+                CHECK (db < -20.0f, "flanger notch only %f dB at %.0f Hz", db, fs);
+            }
+            {
+                auto m = make (sdsp::ModFx::phase, 3, 0.5f, 0.7f, 0.0f, 0.0f);
+                double sIn = 0.0, sOut = 0.0;
+                for (int i = 0; i < (int) fs; ++i)
+                {
+                    const float x = 0.5f * (float) std::sin (6.283185307 * 1000.0 * i / fs);
+                    float l, r;
+                    m->process (x, x, l, r);
+                    if (i > (int) fs / 2) { sIn += (double) x * x; sOut += (double) l * l; }
+                }
+                const float db = 10.0f * (float) std::log10 (sOut / sIn);
+                CHECK (std::abs (db) < 0.3f, "phaser wet changes the level by %f dB at %.0f Hz", db, fs);
+            }
+            {
+                auto m = make (sdsp::ModFx::chorus, 2, 0.8f, 0.6f, 0.0f, 1.0f);
+                std::mt19937 rng (5);
+                std::uniform_real_distribution<float> u (-1.0f, 1.0f);
+                double sl = 0.0, sr2 = 0.0, slr = 0.0;
+                for (int i = 0; i < (int) fs; ++i)
+                {
+                    const float x = u (rng);
+                    float l, r;
+                    m->process (x, x, l, r);
+                    if (i > (int) fs / 4) { sl += (double) l * l; sr2 += (double) r * r; slr += (double) l * r; }
+                }
+                const double corr = slr / std::sqrt (sl * sr2);
+                CHECK (corr < 0.9, "chorus with full spread is not stereo (corr %f) at %.0f Hz", corr, fs);
+            }
         }
     }
 
