@@ -17,6 +17,9 @@ every visible element is made of real logical pixels. That is what makes it look
 - `Widget.h` – `px::Widget` base (logical bounds, `paint(Canvas&, float time)`, `update(dt)`, mouse callbacks).
 - `Widgets.h` – `Knob` (LED-ring, vertical drag, shift = fine, double-click = default, wheel), `Led­Toggle`, `VMeter` (segmented, peak hold). Also `Choice` (segmented switch for choice parameters) and `Selector` (preset stepper).
 - `PixelEditor.h` – `px::PixelEditor : juce::AudioProcessorEditor`: owns canvas + widgets, drives animations from a `juce::VBlankAttachment`, maps mouse coordinates, draws scanlines, handles the scale button.
+  `setModalLayer(px::ModalLayer*)` puts a full-canvas layer on top that swallows the mouse while active (the editor keeps animating below).
+- `shared/brand/NfSplash.h` – the n-f.pro splash (`nf::Splash`, a ModalLayer) with its synthesised sound (`NfSplashSound.h`). Every plugin shows it once per instance when the editor first opens; wiring is described in CLAUDE.md, reference: `plugins/Rot`.
+- Every editor has a "BY N-F.PRO" signature bottom-left (the F in blood red).
 
 ## Palette (dark modern)
 | token | hex | use |

@@ -24,6 +24,14 @@ JUCE is not committed: `git clone --depth 1 https://github.com/juce-framework/JU
 - **Pyre** (`plugins/Pyre`) – saturator (`shared/dsp/Saturator.h`: tube/tape/fuzz/fold, bias, tilt tone, mix, auto gain), 4× oversampled. UI: a pyre of logs around a stake with a skull; flame height = level into the shaper (drag the fire = drive), bias = wind, tone = flame colour, mode = how it burns. Live transfer curve + harmonics view. Accent: flame gold (`pyrepal`).
 - **Séance** (`plugins/Seance`, product name "Seance") – tape delay (`shared/dsp/TapeDelay.h`: time 1–2000 ms or host-synced note values, feedback 0–110 % with tape saturation in the loop, wow/flutter, low/high cut in the feedback path, ping-pong). UI: a talking board between two candles; every repeat (onset on the wet signal) makes the planchette jump to the next letter of a word and leaves a fading ghost; feedback = how long ghosts linger, high/low cut = how crisp/hollow they are, wow = the hand trembles, ping-pong = which candle flares, wet level = ectoplasm fog, >100 % feedback = the board shakes. Drag the board: x = time, y = feedback. Accent: ectoplasm (`seancepal`).
 
+- **Rot** (`plugins/Rot`, plugin code `Rotc`) – bitcrusher / decimator (`shared/dsp/Bitcrusher.h`: continuous 1–16 bits, linear or mu-law quantiser, sample & hold rate 200 Hz–48 kHz/off with jitter, drive, tone lowpass, mix). UI: a pixel skull resampled exactly like the audio – block height = bit depth, block width = rate, bone shades = quantiser levels, jitter tears rows sideways, mix dithers the intact skull back in; the crusher's error (GRIT) makes pieces crumble onto the floor, jaw = input, eyes = output. Drag the skull: x = rate, y = bits. Scope shows the staircase. "BY N-F.PRO" footer. Accent: grave-mould green (`rotpal`).
+
+## n-f.pro splash (`shared/brand/`, use it in every new plugin)
+- `NfSplash.h` – `nf::Splash`, a `px::ModalLayer`: "n-" stands, an inverted cross falls and sticks in the ground, its top snaps over into the "f", ".pro" glitches in, zoom + dither fade into the editor. Click skips.
+- `NfSplashSound.h` – `nf::SplashSound`, synthesised in `prepareToPlay`, mixed on top of the output by `mixInto()`; muted while the host plays/records or renders offline.
+- `NfTimeline.h` – shared timing of picture and sound.
+- Wiring (see `plugins/Rot`): processor owns `nf::SplashSound splashSound; bool splashPending = true;`, calls `splashSound.prepare(sr)` and `splashSound.mixInto(...)` at the end of `processBlock`; the editor owns `nf::Splash`, calls `setModalLayer(&splash)` and, if `splashPending`, `splash.start()` + `splashSound.trigger()` (once per instance); `onSkip` / destructor call `splashSound.stop()`.
+
 ## Conventions
 - UI text and comments in English; talk to the user in German.
 - Never rename parameter IDs or plugin codes once released.

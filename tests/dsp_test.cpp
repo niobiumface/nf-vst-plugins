@@ -5,6 +5,7 @@
 #include <dsp/DeEsser.h>
 #include <dsp/Saturator.h>
 #include <dsp/TapeDelay.h>
+#include <dsp/Bitcrusher.h>
 #include <cstdio>
 #include <cmath>
 #include <random>
@@ -18,6 +19,58 @@ int main()
 {
     for (double fs : { 44100.0, 48000.0, 96000.0, 192000.0 })
     {
+        // --- bitcrusher: silence stays silent, 16 bit / rate off is (almost) transparent, output bounded, rate exact
+        {
+            sdsp::Bitcrusher bc;
+            bc.prepare (fs);
+            bc.setMode (sdsp::Bitcrusher::linear);
+            bc.setRate (0.0f, 0.0f);
+            bc.setTone (0.0f);
+            float maxSil = 0.0f;
+            for (int i = 0; i < 1000; ++i) { float l = 0.0f, r = 0.0f; bc.processFrame (l, r, 1.0f, 1.0f, 1.0f); maxSil = std::max (maxSil, std::abs (l)); }
+            CHECK (maxSil == 0.0f, "bitcrusher: silence not silent at %.0f Hz", fs);
+
+            float maxErr = 0.0f;
+            for (int i = 0; i < 4000; ++i)
+            {
+                const float x = 0.7f * (float) std::sin (i * 0.031);
+                float l = x, r = -x;
+                bc.processFrame (l, r, 1.0f, 16.0f, 1.0f);
+                maxErr = std::max ({ maxErr, std::abs (l - x), std::abs (r + x) });
+            }
+            CHECK (maxErr < 4.0e-5f, "bitcrusher: 16 bit not transparent at %.0f Hz (err %g)", fs, maxErr);
+
+            for (int mode : { 0, 1 })
+            {
+                bc.setMode (mode);
+                bc.setRate (3000.0f, 0.8f);
+                bc.setTone (5000.0f);
+                std::mt19937 rng (3);
+                std::uniform_real_distribution<float> uni (-4.0f, 4.0f);
+                float mx = 0.0f;
+                bool finite = true;
+                for (int i = 0; i < (int) fs; ++i)
+                {
+                    float l = uni (rng), r = uni (rng);
+                    bc.processFrame (l, r, 4.0f, 2.5f, 1.0f);
+                    finite = finite && std::isfinite (l) && std::isfinite (r);
+                    mx = std::max ({ mx, std::abs (l), std::abs (r) });
+                }
+                CHECK (finite && mx < 1.6f, "bitcrusher: unbounded output (mode %d) at %.0f Hz: %f", mode, fs, mx);
+            }
+
+            // hold rate: count value changes of a ramp at 1 kHz decimation over one second
+            bc.setMode (0); bc.setRate (1000.0f, 0.0f); bc.setTone (0.0f); bc.reset();
+            int changes = 0; float prev = -2.0f;
+            for (int i = 0; i < (int) fs; ++i)
+            {
+                float l = (float) i / (float) fs, r = l;
+                bc.processFrame (l, r, 1.0f, 16.0f, 1.0f);
+                if (l != prev) { ++changes; prev = l; }
+            }
+            CHECK (std::abs (changes - 1000) <= 1, "bitcrusher: %d holds per second at 1 kHz (fs %.0f)", changes, fs);
+        }
+
         // --- limiter: never exceeds ceiling, even with +24 dB hot noise and sine
         sdsp::LookaheadLimiter lim;
         lim.prepare (fs, 1.5f);

@@ -57,6 +57,14 @@ Because the min-hold window ≥ the average window, `g` never exceeds the requir
 - Ping-pong is a crossfade (0..1): input summed into the left line, each line feeds the other – no clicks when toggled.
 - UI events: `OnsetDetector` (fast vs. slow envelope + refractory time) on the wet signal counts echo arrivals into atomics.
 
+## Bitcrusher (`shared/dsp/Bitcrusher.h`)
+- Drive -> hard clip at full scale -> stereo-linked sample & hold (phase accumulator at the host rate, so the rate is exact at any
+  sample rate; no anti-alias filters on purpose) -> quantiser -> 12 dB/oct TPT lowpass (tone) -> dry/wet.
+- Mid-tread quantiser `round(u*h)/h`, `h = 2^(bits-1)` with continuous bits: silence stays silent (no DC), 1 bit = -1/0/+1.
+- Mu-law mode compands (mu 255) before quantising and expands after; `pow` only per held sample.
+- Jitter randomises each hold period (+-90 %). Tone "open" bypasses the filter output but keeps the filter running (no click on re-entry).
+- `processFrame` returns the |crushed - clean| error for the GRIT meter and can hand out the crushed mono signal for a scope.
+
 ## Metering
 - Audio thread writes peak values into `std::atomic<float>` using a "max since last read" pattern; UI reads with `exchange(0)` each frame.
 - Gain reduction is reported as the minimum gain in the block.

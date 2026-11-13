@@ -5,6 +5,17 @@
 
 namespace px
 {
+/** A full-canvas layer drawn above everything (scale button included) that swallows all mouse input while it is
+    active, e.g. the n-f.pro splash screen (shared/brand/NfSplash.h). The editor below keeps animating. */
+struct ModalLayer
+{
+    virtual ~ModalLayer() = default;
+    virtual bool isActive() const = 0;
+    virtual void update (float dt) = 0;
+    virtual void paint (Canvas&) = 0;
+    virtual void clicked() {}
+};
+
 /** Base editor: renders a low-res Canvas, upscales it with nearest-neighbour filtering,
     runs vsync-driven animation and routes mouse events to px::Widgets in logical coordinates. */
 class PixelEditor : public juce::AudioProcessorEditor
@@ -32,6 +43,9 @@ protected:
     virtual void paintOverlay (Canvas&) {}
 
     void addWidget (Widget& w) { widgets.push_back (&w); }
+    /** Shows `layer` above the editor until it reports inactive (nullptr removes it). */
+    void setModalLayer (ModalLayer* layer) { modal = layer; }
+    bool isModalActive() const { return modal != nullptr && modal->isActive(); }
     Widget* getActiveWidget() const noexcept { return captured != nullptr ? captured : hoveredW; }
 
     float time = 0.0f;
@@ -50,6 +64,7 @@ private:
         time += dt;
         for (auto* w : widgets) w->update (dt);
         tick (dt);
+        if (isModalActive()) modal->update (dt);
         repaint();
     }
 
@@ -63,6 +78,8 @@ private:
         const auto sb = scaleButtonBounds();
         const auto txt = "X" + std::to_string (pixelScale);
         font::drawRight (canvas, sb.getRight(), sb.getY() + 1, txt, scaleHover ? pal::bone : pal::ash);
+
+        if (isModalActive()) modal->paint (canvas);
 
         juce::Image::BitmapData bd (image, juce::Image::BitmapData::writeOnly);
         const RGB* src = canvas.data();
@@ -108,6 +125,7 @@ private:
 
     void mouseMove (const juce::MouseEvent& e) override
     {
+        if (isModalActive()) { setHover (nullptr); scaleHover = false; return; }
         const auto lp = toLogical (e.position);
         scaleHover = scaleButtonBounds().toFloat().contains (lp);
         setHover (scaleHover ? nullptr : hit (lp));
@@ -119,6 +137,7 @@ private:
 
     void mouseDown (const juce::MouseEvent& e) override
     {
+        if (isModalActive()) { modal->clicked(); return; }
         const auto lp = toLogical (e.position);
         if (scaleButtonBounds().toFloat().contains (lp))
         {
@@ -145,11 +164,13 @@ private:
 
     void mouseDoubleClick (const juce::MouseEvent& e) override
     {
+        if (isModalActive()) return;
         if (auto* w = hit (toLogical (e.position))) w->mouseDoubleClick (toLogical (e.position));
     }
 
     void mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& wd) override
     {
+        if (isModalActive()) return;
         if (auto* w = hit (toLogical (e.position))) w->mouseWheel (wd.deltaY, e.mods);
     }
 
@@ -157,6 +178,7 @@ private:
     std::vector<Widget*> widgets;
     Widget* hoveredW = nullptr;
     Widget* captured = nullptr;
+    ModalLayer* modal = nullptr;
     bool scaleHover = false;
     int pixelScale = 3;
     double lastTs = 0.0;
