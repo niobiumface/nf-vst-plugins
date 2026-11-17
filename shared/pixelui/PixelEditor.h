@@ -71,7 +71,7 @@ private:
     void render()
     {
         paintScene (canvas);
-        for (auto* w : widgets) w->paint (canvas);
+        for (auto* w : widgets) if (w->visible) w->paint (canvas);
         paintOverlay (canvas);
 
         // scale button (top-right)
@@ -110,7 +110,7 @@ private:
     Widget* hit (juce::Point<float> lp) const
     {
         for (auto it = widgets.rbegin(); it != widgets.rend(); ++it)
-            if ((*it)->bounds.toFloat().contains (lp)) return *it;
+            if ((*it)->visible && (*it)->bounds.toFloat().contains (lp)) return *it;
         return nullptr;
     }
 

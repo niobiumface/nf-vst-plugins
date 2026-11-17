@@ -3,6 +3,7 @@
 // Usage: moth_snapshot <outDir>            -> moth_<shot>.png at 3x (with scanlines, like in a DAW)
 //        moth_snapshot <outDir> --web      -> preview.png (native 320x184) for the n-f.pro web preview
 //        moth_snapshot <outDir> --anim     -> anim_<name>/f_000.png ... (native, 30 fps, one bar)
+//        moth_snapshot <outDir> --stages   -> stage_0..7.png (feedback 0 ... 95 %, JET ASH, native)
 //        moth_snapshot <outDir> --splash   -> splash_NNN.png (native, 20 fps) + splash.wav (the splash sound)
 #include "../plugins/Moth/Source/PluginProcessor.h"
 #include "../plugins/Moth/Source/PluginEditor.h"
@@ -142,6 +143,24 @@ int main (int argc, char** argv)
                 play (proc, *ed, loop, 1.0 / 30.0);
                 writePng (nativeFrame (*ed), dir.getChildFile (juce::String::formatted ("f_%03d.png", f)));
             }
+        }
+        return 0;
+    }
+
+    // --stages: feedback raised step by step (0 ... 95 %, JET ASH otherwise), native - above ~55 % the moths dive in
+    if (opt == "--stages")
+    {
+        proc.apvts.state.setProperty ("uiScale", 2, nullptr);
+        const float fb[] = { 0.0f, 15.0f, 30.0f, 45.0f, 55.0f, 65.0f, 80.0f, 95.0f };
+        for (int i = 0; i < 8; ++i)
+        {
+            proc.setCurrentProgram (5);
+            set (params::feedback, fb[i]);
+            proc.prepareToPlay (sr, block);
+            std::unique_ptr<MothEditor> ed (static_cast<MothEditor*> (proc.createEditor()));
+            Loop loop;
+            play (proc, *ed, loop, 4.1);
+            writePng (nativeFrame (*ed), outDir.getChildFile (juce::String::formatted ("stage_%d.png", i)));
         }
         return 0;
     }
