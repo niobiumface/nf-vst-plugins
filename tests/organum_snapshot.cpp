@@ -98,6 +98,28 @@ int main (int argc, char** argv)
         p->setValueNotifyingHost (p->convertTo0to1 (v));
     };
 
+    if (opt == "--userpreset")
+    {
+        // save -> change -> load must restore the values and the name, and the preset must not count as modified
+        proc.setCurrentProgram (10);
+        set (params::bar1, 5.0f);
+        set (params::vibrato, 2.0f);
+        const auto f = outDir.getChildFile ("Test Preset.organum");
+        const bool saved = proc.saveUserPreset (f);
+        set (params::bar1, 0.0f);
+        set (params::vibrato, 0.0f);
+        const bool modifiedAfterChange = proc.isPresetModified();
+        const bool loaded = proc.loadUserPreset (f);
+        const float b1 = proc.apvts.getRawParameterValue (params::bar1)->load();
+        const float vb = proc.apvts.getRawParameterValue (params::vibrato)->load();
+        const bool ok = saved && loaded && modifiedAfterChange && ! proc.isPresetModified() && std::abs (b1 - 5.0f) < 0.01f && std::abs (vb - 2.0f) < 0.01f
+                        && proc.getPresetDisplayName() == "Test Preset";
+        std::printf ("user preset: saved %d loaded %d bar1 %.2f vib %.0f name '%s' modified %d -> %s\n", saved, loaded, b1, vb,
+                     proc.getPresetDisplayName().toRawUTF8(), proc.isPresetModified(), ok ? "OK" : "FAIL");
+        f.deleteFile();
+        return ok ? 0 : 1;
+    }
+
     if (opt == "--cpu")
     {
         proc.splashPending = false;

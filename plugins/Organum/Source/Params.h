@@ -25,6 +25,8 @@ inline constexpr auto wind     = "wind";     // %, breath + wind sag
 inline constexpr auto trem     = "trem";     // %, tremulant depth
 inline constexpr auto tremrate = "tremrate"; // Hz
 inline constexpr auto velo     = "velo";     // %, velocity sensitivity
+inline constexpr auto spread   = "spread";   // %, C / C# chest layout (pipe voicings)
+inline constexpr auto vibrato  = "vibrato";  // 0 off, 1..3 V1..V3, 4..6 C1..C3
 // percussion
 inline constexpr auto perc      = "perc";      // 0 off, 1 second, 2 third
 inline constexpr auto perclevel = "perclevel"; // %
@@ -52,6 +54,7 @@ inline constexpr int splitMin = 36, splitMax = 72;
 inline const juce::StringArray voicingNames { "CATHEDRAL", "WHEEL", "REGAL" };
 inline const juce::StringArray temperNames { "EQUAL", "WERCKMEISTER", "MEANTONE", "PYTHAGOREAN" };
 inline const juce::StringArray percNames { "OFF", "2ND", "3RD" };
+inline const juce::StringArray vibNames { "OFF", "V1", "V2", "V3", "C1", "C2", "C3" };
 inline const juce::StringArray feetNames { "16'", "32'" };
 inline const juce::StringArray pedalModeNames { "FOLLOW", "SPLIT" };
 inline const juce::StringArray rotorNames { "STOP", "SLOW", "FAST" };
@@ -97,6 +100,8 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createLayout()
     l.add (std::make_unique<P> (ParameterID { trem, 1 },     "Tremulant", pr, 0.0f, pct));
     l.add (std::make_unique<P> (ParameterID { tremrate, 1 }, "Tremulant Rate", NormalisableRange<float> (2.0f, 9.0f, 0.01f), 5.5f, hz));
     l.add (std::make_unique<P> (ParameterID { velo, 1 },     "Velocity", pr, 0.0f, pct));
+    l.add (std::make_unique<P> (ParameterID { spread, 1 },   "Spread",   pr, 60.0f, pct));
+    l.add (std::make_unique<AudioParameterChoice> (ParameterID { vibrato, 1 }, "Vibrato", StringArray { "Off", "V1", "V2", "V3", "C1", "C2", "C3" }, 0));
 
     l.add (std::make_unique<AudioParameterChoice> (ParameterID { perc, 1 }, "Percussion", StringArray { "Off", "Second", "Third" }, 0));
     l.add (std::make_unique<P> (ParameterID { perclevel, 1 }, "Percussion Level", pr, 60.0f, pct));

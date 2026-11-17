@@ -9,7 +9,7 @@ OrganumProcessor::OrganumProcessor()
     for (int i = 0; i < 9; ++i) pBar[(size_t) i] = raw (params::bars[i]);
     pVoicing = raw (params::voicing); pTemper = raw (params::temper); pTune = raw (params::tune); pCeleste = raw (params::celeste);
     pChiff = raw (params::chiff); pWind = raw (params::wind); pTrem = raw (params::trem); pTremRate = raw (params::tremrate);
-    pVelo = raw (params::velo); pPerc = raw (params::perc); pPercLevel = raw (params::perclevel); pPercDecay = raw (params::percdecay);
+    pVelo = raw (params::velo); pSpread = raw (params::spread); pVibrato = raw (params::vibrato); pPerc = raw (params::perc); pPercLevel = raw (params::perclevel); pPercDecay = raw (params::percdecay);
     pPedal = raw (params::pedal); pPedalFeet = raw (params::pedalfeet); pPedalMode = raw (params::pedalmode); pSplit = raw (params::split);
     pRotor = raw (params::rotor); pRotorMix = raw (params::rotormix); pRotorWide = raw (params::rotorwide); pInertia = raw (params::inertia);
     pTone = raw (params::tone); pDrive = raw (params::drive); pSwell = raw (params::swell); pNave = raw (params::nave);
@@ -94,6 +94,8 @@ void OrganumProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     op.trem = pTrem->load() * 0.01f;
     op.tremHz = pTremRate->load();
     op.velocity = pVelo->load() * 0.01f;
+    op.spread = pSpread->load() * 0.01f;
+    op.vibrato = juce::roundToInt (pVibrato->load());
     op.percHarm = juce::roundToInt (pPerc->load());
     op.percLevel = pPercLevel->load() * 0.01f;
     op.percDecay = pPercDecay->load();
@@ -114,6 +116,9 @@ void OrganumProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     outS.setTargetValue (juce::Decibels::decibelsToGain (pOut->load()));
     const bool bypassed = pBypass->load() > 0.5f;
     bypassS.setTargetValue (bypassed ? 1.0f : 0.0f);
+
+    // mouse keyboard on the editor
+    keyboardState.processNextMidiBuffer (midi, 0, numSamples, true);
 
     // --- render between MIDI events (sample accurate)
     float* L = buffer.getWritePointer (0);
@@ -169,6 +174,7 @@ void OrganumProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mid
     meters.drumHz.store (organ.drumSpeed(), rel);
     meters.perc.store (organ.percussionLevel(), rel);
     meters.trem.store (organ.tremValue(), rel);
+    meters.vib.store (organ.vibValue(), rel);
     meters.sag.store (organ.windSag(), rel);
     meters.swell.store (organ.swellNow(), rel);
     meters.activity.store (bypassed ? 0.0f : organ.activity(), rel);
@@ -209,6 +215,9 @@ void OrganumProcessor::setCurrentProgram (int index)
 {
     if (! juce::isPositiveAndBelow (index, presets::count)) return;
     currentPreset = index;
+    userPresetName.clear();
+    userReference.clear();
+    apvts.state.setProperty ("userPreset", juce::String(), nullptr);
     apvts.state.setProperty ("preset", index, nullptr);
 
     for (auto* ap : getParameters())
@@ -232,7 +241,14 @@ bool OrganumProcessor::isPresetModified() const
         if (auto* p = dynamic_cast<juce::RangedAudioParameter*> (ap))
         {
             if (presetSkips (p->getParameterID())) continue;
-            const float want = presetValue (currentPreset, *p);
+            float want;
+            if (userPresetName.isNotEmpty())
+            {
+                const auto it = userReference.find (p->getParameterID());
+                if (it == userReference.end()) continue;
+                want = it->second;
+            }
+            else want = presetValue (currentPreset, *p);
             const float v = p->convertFrom0to1 (p->getValue());
             if (std::abs (v - want) > std::max (0.051f, std::abs (want) * 0.002f))
                 return true;
@@ -253,7 +269,79 @@ void OrganumProcessor::setStateInformation (const void* data, int size)
         {
             apvts.replaceState (juce::ValueTree::fromXml (*xml));
             currentPreset = juce::jlimit (0, presets::count - 1, (int) apvts.state.getProperty ("preset", 0));
+            userPresetName = apvts.state.getProperty ("userPreset", juce::String()).toString();
+            userReference.clear();
+            if (userPresetName.isNotEmpty()) rememberUserReference();
         }
+}
+
+//==============================================================================
+juce::File OrganumProcessor::userPresetFolder()
+{
+    return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("n-f.pro").getChildFile ("Organum Presets");
+}
+
+juce::Array<juce::File> OrganumProcessor::getUserPresets() const
+{
+    auto files = userPresetFolder().findChildFiles (juce::File::findFiles, false, "*.organum");
+    files.sort();
+    return files;
+}
+
+void OrganumProcessor::rememberUserReference()
+{
+    userReference.clear();
+    for (auto* ap : getParameters())
+        if (auto* p = dynamic_cast<juce::RangedAudioParameter*> (ap))
+            userReference[p->getParameterID()] = p->convertFrom0to1 (p->getValue());
+}
+
+bool OrganumProcessor::saveUserPreset (const juce::File& f)
+{
+    auto file = f.withFileExtension ("organum");
+    file.getParentDirectory().createDirectory();
+    auto xml = std::make_unique<juce::XmlElement> ("OrganumPreset");
+    xml->setAttribute ("version", 1);
+    for (auto* ap : getParameters())
+        if (auto* p = dynamic_cast<juce::RangedAudioParameter*> (ap))
+        {
+            if (presetSkips (p->getParameterID())) continue;
+            auto* e = xml->createNewChildElement ("PARAM");
+            e->setAttribute ("id", p->getParameterID());
+            e->setAttribute ("value", (double) p->convertFrom0to1 (p->getValue()));
+        }
+    if (! xml->writeTo (file)) return false;
+    userPresetName = file.getFileNameWithoutExtension();
+    apvts.state.setProperty ("userPreset", userPresetName, nullptr);
+    rememberUserReference();
+    return true;
+}
+
+bool OrganumProcessor::loadUserPreset (const juce::File& file)
+{
+    auto xml = juce::XmlDocument::parse (file);
+    if (xml == nullptr || ! xml->hasTagName ("OrganumPreset")) return false;
+    for (auto* ap : getParameters())
+        if (auto* p = dynamic_cast<juce::RangedAudioParameter*> (ap))
+        {
+            if (presetSkips (p->getParameterID())) continue;
+            // parameters missing in the file (older versions) go to their defaults
+            float v = p->convertFrom0to1 (p->getDefaultValue());
+            for (auto* e : xml->getChildWithTagNameIterator ("PARAM"))
+                if (e->getStringAttribute ("id") == p->getParameterID()) { v = (float) e->getDoubleAttribute ("value", v); break; }
+            p->beginChangeGesture();
+            p->setValueNotifyingHost (p->convertTo0to1 (v));
+            p->endChangeGesture();
+        }
+    userPresetName = file.getFileNameWithoutExtension();
+    apvts.state.setProperty ("userPreset", userPresetName, nullptr);
+    rememberUserReference();
+    return true;
+}
+
+juce::String OrganumProcessor::getPresetDisplayName()
+{
+    return userPresetName.isNotEmpty() ? userPresetName : getProgramName (currentPreset);
 }
 
 juce::AudioProcessorEditor* OrganumProcessor::createEditor() { return new OrganumEditor (*this); }
