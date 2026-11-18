@@ -72,3 +72,9 @@ Because the min-hold window ≥ the average window, `g` never exceeds the requir
 ## Testing
 - Feed synthetic signals (sine bursts, silence, full-scale square) in a small console harness or the Standalone build.
 - Check: no output above ceiling, no clicks at gate open/close, no NaN/denormal CPU spikes on silence, correct behaviour at 44.1–192 kHz.
+
+## VA synth voice (`shared/dsp/Hydra.h`)
+- Morphing oscillator: evaluate only the two neighbouring waveforms of the morph and crossfade; all are phase-aligned (rising zero crossing at phase 0) so the crossfade never cancels. PolyBLEP with `|inc|` also works for negative increments (through-zero FM).
+- Band-limited hard sync: run the oscillator output one sample late; at a reset `x` samples after the master wrap, add `h/2*x^2` to the delayed sample and `-(h - natural)/2*(1-x)^2` to the current one (`h` = naive jump, `natural` = the step the regular BLEP already corrects at phase 0).
+- TPT ladder: solve the feedback loop for y4 (`(G^4 u + S) / (1 + k G^4)`), apply tanh to the loop input only, then run the four one-poles; tap stage 2 for 12 dB. Audio-rate cutoff FM: scale `g` by a fast `exp2` per sample instead of a `tan`.
+- Control rate 16 samples for pitch / cutoff / filter env; amp env per sample; a voice starting mid-period runs its control step immediately.
