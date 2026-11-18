@@ -7,6 +7,21 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
 option(PLUGINS_COPY_AFTER_BUILD "Copy built plugins into the system plugin folders (needs admin on Windows)" OFF)
+option(PLUGINS_DEPLOY_VST3 "After every build, copy the plugins that call nf_deploy_vst3 into the usual VST3 folders" ON)
+
+# Post-build copy of <target>'s .vst3 bundle into the common VST3 folders (system + per user). Never fails the build.
+set(NF_VST3_DIRS "C:/Program Files/Common Files/VST3|$ENV{LOCALAPPDATA}/Programs/Common/VST3")
+function(nf_deploy_vst3 target)
+    if(NOT PLUGINS_DEPLOY_VST3 OR NOT WIN32)
+        return()
+    endif()
+    get_target_property(bundle ${target}_VST3 JUCE_PLUGIN_ARTEFACT_FILE)
+    get_filename_component(name "${bundle}" NAME)
+    add_custom_command(TARGET ${target}_VST3 POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" "-DSRC=${bundle}" "-DNAME=${name}" "-DDESTS=${NF_VST3_DIRS}"
+                -P "${CMAKE_SOURCE_DIR}/cmake/DeployVst3.cmake"
+        VERBATIM)
+endfunction()
 
 add_subdirectory(libs/JUCE)
 
@@ -31,3 +46,4 @@ add_subdirectory(plugins/Rot)
 add_subdirectory(plugins/Moth)
 add_subdirectory(plugins/Obelisk)
 add_subdirectory(plugins/Organum)
+add_subdirectory(plugins/Omen)

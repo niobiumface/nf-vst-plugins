@@ -32,8 +32,9 @@ Configure with `-DPLUGINS_COPY_AFTER_BUILD=ON` from an elevated shell to install
 1. Copy `plugins/CUtTA` to `plugins/<Name>`, rename classes, change `PLUGIN_CODE` (4 chars, one uppercase) and `PRODUCT_NAME`.
 2. Add `add_subdirectory(plugins/<Name>)` to the root CMakeLists.
    The CMake target may differ from `PRODUCT_NAME` (target `IronS`, product "Iron S" -> artefacts `Iron S.vst3`, `Iron S.exe`).
-3. Wire the n-f.pro splash (`shared/brand/`, see CLAUDE.md) and the "BY N-F.PRO" footer.
-4. Keep manufacturer code `Ctta`-style codes unique per plugin; never change a released plugin's code (hosts lose sessions).
+3. Call `nf_deploy_vst3(<Name>)` in its CMakeLists (copies the .vst3 into the system + user VST3 folders after every build).
+4. Wire the n-f.pro splash (`shared/brand/`, see CLAUDE.md) and the "BY N-F.PRO" footer.
+5. Keep manufacturer code `Ctta`-style codes unique per plugin; never change a released plugin's code (hosts lose sessions).
 
 ## Rules that must hold
 - **Real-time safety in `processBlock`**: no allocation, no locks, no logging, no `std::vector::push_back`, no string ops. Preallocate in `prepareToPlay`.

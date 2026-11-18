@@ -12,6 +12,7 @@ More info and direct downloads: <https://n-f.pro/tools/vst/>
 | **Iron S** | De-esser with click / lip-smack removal, real-time spectrum and 12 factory presets; a steam iron presses the wrinkles (sibilants) out of the cloth | – |
 | **Pyre** | Saturator (tube, tape, fuzz, wavefolder) with 4× oversampling, bias, tone, mix, auto gain and 12 factory presets; a pyre burns higher the harder you drive | – |
 | **Séance** | Tape delay with tempo sync, feedback up to 110 %, wow/flutter, filters in the feedback path, ping-pong and 12 factory presets; a planchette jumps across a talking board on every repeat | – |
+| **Omen** | Transition FX generator (instrument): risers, downlifters, impacts, reverse swells, sirens and Shepard risers, tempo-synced, fired by MIDI or locked to the host grid so risers end on the drop, gap before the drop, drag-to-DAW WAV export, randomiser, user presets, 18 factory presets; a coffin lid rises with the riser and slams shut on the impact | – |
 
 ## CUtTA
 
@@ -68,6 +69,22 @@ Tape delay: every repeat goes through the record head again – darker, thinner 
 - **Display**: drag the board (left/right = time, up/down = feedback). Each repeat makes the planchette jump to the next letter and leaves a fading ghost; the candles flare on the side the echo comes from; the REPEATS view shows the level of every repeat
 - Presets: INIT, SLAPBACK, DOTTED EIGHTHS, WHISPERING WALLS, PING PONG GHOSTS, DUB SPIRITS, WARPED TAPE, CELLAR ECHO, THIN AIR, LONG GOODBYE, VOICES, POSSESSED
 
+## Omen
+
+Transition FX generator for drops and transitions – an instrument: put it on its own track.
+
+- **FX** RISER (supersaw + sub, the stereo image opens as it rises), DOWNLIFTER, IMPACT, REVERSE (swell / reverse cymbal), SIREN, SHEPARD (endless rise); **Length** 1/4 … 16 bars, always from the host tempo
+- **Loop** MIDI = every note fires an event (note = transposition, velocity = level, pitch bend ±2 st, mod wheel adds motion; clicking the coffin or FIRE works too);
+  4 / 8 / 16 / 32 bars = locked to the host transport: build-ups *end* on every N-bar boundary, the rest start on it. Follows loops and jumps (starts mid-event); the display and the sky count down to the drop
+- **Gap** off / 1/16 / 1/8 / 1/4 / 1/2: the build-up stops early, the reverb is choked – a real moment of silence – and the slam still lands exactly on the drop
+- **Pitch**, **Range** (sweep in semitones), **Curve** (log … lin … exp), **Noise** (noise / tone balance), **Reso**, **Motion** (rhythmic gate that accelerates into the drop; siren: LFO depth), **Rate** (1/1 … 1/32), **Grit** (anti-aliased saturation), **Width**, **Space** + **Decay** (reverb), **Low / High Cut**, **Slam** (impact at the end of a build-up, at the start of a downlifter), **Output**
+- **ROLL** randomises the sound in musical ranges for the chosen FX type; **DRAG** renders the event (with slam and tail, trimmed, 24-bit WAV at the current tempo) and lets you drag it straight onto a DAW track – a click saves it to `Documents
+-f.pro\Omen Renders` and shows it
+- User presets (`SAVE PRESET...` in the preset menu, `Documents
+-f.pro\Omen Presets`)
+- **Display**: the lid opens with the sweep, the light inside is the level, every impact slams it shut (dust, shake, lightning), rain sets in when it gets loud; click the coffin to fire, drag it (left/right = curve, up/down = range)
+- Presets: INIT RISER, OPEN THE LID, WHITE NOISE ASCENT, BUILD TO DROP, FALLING ANGEL, DESCENT, COFFIN SLAM, THUNDER, SUB BOOM, GATED GRAVE, REVERSE CYMBAL, SUCKED INTO DARK, AIR RAID, OMEN SIREN, ENDLESS STAIRS, PANIC ROOM, SILENCE BEFORE, TELEPHONE OMEN
+
 ## Build
 
 Needs Visual Studio 2022 (MSVC) and CMake ≥ 3.22. JUCE is not committed:
@@ -83,6 +100,7 @@ Artefacts: `build/plugins/<Name>/<Name>_artefacts/Release/{VST3,Standalone}/`.
 ## Install
 
 Copy `<Name>.vst3` to `C:\Program Files\Common Files\VST3\` and rescan plugins in your DAW.
+Plugins that call `nf_deploy_vst3()` in their CMakeLists (Omen) are copied there and to `%LOCALAPPDATA%\Programs\Common\VST3\` after every build (`-DPLUGINS_DEPLOY_VST3=OFF` turns it off; a folder that cannot be written only warns).
 
 ## Layout
 
@@ -92,7 +110,8 @@ plugins/Sub     stacked lowpass
 plugins/IronS   de-esser + smack remover
 plugins/Pyre    saturator
 plugins/Seance  tape delay
-shared/dsp      header-only DSP (NoiseGate, LookaheadLimiter, StackedLowpass, DeEsser, Saturator, TapeDelay)
+plugins/Omen    transition FX generator (instrument)
+shared/dsp      header-only DSP (NoiseGate, LookaheadLimiter, StackedLowpass, DeEsser, Saturator, TapeDelay, Omen, ...)
 shared/pixelui  header-only pixel-art UI framework
 tests/          DSP unit test and UI snapshot tools
 ```
