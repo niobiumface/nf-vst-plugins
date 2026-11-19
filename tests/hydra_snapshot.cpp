@@ -3,6 +3,7 @@
 // Usage: hydra_snapshot <outDir>            -> hydra_<shot>.png at 3x (with scanlines, like in a DAW)
 //        hydra_snapshot <outDir> --web      -> preview.png (native 400x250)
 //        hydra_snapshot <outDir> --anim     -> anim_f_NNN.png (native, 30 fps): play, sever head II, regrow it
+//        hydra_snapshot <outDir> --scenes   -> scene_<bass|lead|pad|pluck|fx>/f_NNN.png (native, 30 fps, 2 s)
 //        hydra_snapshot <outDir> --splash   -> splash_NNN.png (native, 20 fps) + splash.wav
 //        hydra_snapshot <outDir> --wav      -> preset_NNN.wav for every preset (a short phrase), prints peak / RMS
 //        hydra_snapshot <outDir> --cpu      -> worst-case CPU (8 voices, 3 heads x 16 unison, both filters)
@@ -192,6 +193,32 @@ int main (int argc, char** argv)
         ed->showScanlines = true;
         writePng (ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.0f), outDir.getChildFile ("hydra_" + name + ".png"));
     };
+
+    // --scenes: one bank archetype each (native, 30 fps, 2 s after a 1 s warm-up) -> scene_<name>/f_NNN.png
+    if (opt == "--scenes")
+    {
+        struct Scene { const char* name; int preset; std::vector<int> notes; double every; };
+        const Scene scenes[] = { { "bass", 1, { 36 }, 0.5 }, { "lead", 26, { 60, 67 }, 1.0 }, { "pad", 51, { 48, 55, 60, 63 }, 0.0 },
+                                 { "pluck", 76, { 60, 64, 67 }, 0.5 }, { "fx", 126, { 48 }, 0.0 } };
+        for (auto& s : scenes)
+        {
+            for (int n = 0; n < 128; ++n) pl.off (n);
+            pl.run (ed.get(), 0.6);
+            proc.setCurrentProgram (s.preset);
+            for (int n : s.notes) pl.on (n);
+            const auto dir = outDir.getChildFile (juce::String ("scene_") + s.name);
+            dir.createDirectory();
+            int frame = 0;
+            for (int b = 0; b < 180; ++b) // 3 s at 60 Hz, frames from 1 s on
+            {
+                if (s.every > 0.0 && b > 0 && b % (int) (s.every * 60.0) == 0) { for (int n : s.notes) pl.off (n); for (int n : s.notes) pl.on (n); }
+                pl.run (ed.get(), 1.0 / 60.0);
+                if (b >= 60 && b % 2 == 0) writePng (nativeFrame (*ed), dir.getChildFile (juce::String::formatted ("f_%03d.png", frame++)));
+            }
+        }
+        for (int n = 0; n < 128; ++n) pl.off (n);
+        return 0;
+    }
 
     if (opt == "--anim")
     {

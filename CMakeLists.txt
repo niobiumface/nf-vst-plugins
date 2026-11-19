@@ -29,6 +29,10 @@ add_subdirectory(libs/JUCE)
 add_library(pixelui INTERFACE)
 target_include_directories(pixelui INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/shared)
 
+# Studio Series: photoreal 19" rack UI (shared/studioui, uses the n-f.pro splash from shared/brand)
+add_library(studioui INTERFACE)
+target_include_directories(studioui INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/shared)
+
 add_library(sharedsp INTERFACE)
 target_include_directories(sharedsp INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/shared)
 
@@ -48,3 +52,7 @@ add_subdirectory(plugins/Obelisk)
 add_subdirectory(plugins/Organum)
 add_subdirectory(plugins/Omen)
 add_subdirectory(plugins/Hydra)
+add_subdirectory(plugins/Lich)
+
+# Studio Series (photoreal rack units, effects only)
+add_subdirectory(plugins/VMC1)

@@ -78,3 +78,9 @@ Because the min-hold window ≥ the average window, `g` never exceeds the requir
 - Band-limited hard sync: run the oscillator output one sample late; at a reset `x` samples after the master wrap, add `h/2*x^2` to the delayed sample and `-(h - natural)/2*(1-x)^2` to the current one (`h` = naive jump, `natural` = the step the regular BLEP already corrects at phase 0).
 - TPT ladder: solve the feedback loop for y4 (`(G^4 u + S) / (1 + k G^4)`), apply tanh to the loop input only, then run the four one-poles; tap stage 2 for 12 dB. Audio-rate cutoff FM: scale `g` by a fast `exp2` per sample instead of a `tan`.
 - Control rate 16 samples for pitch / cutoff / filter env; amp env per sample; a voice starting mid-period runs its control step immediately.
+
+## Wavetable synth (`shared/dsp/LichCore.h`, `Lich.h`)
+- Build each voice's cycle from the spectrum instead of storing mipmaps: interpolate the frame (complex = linear, or magnitude + shortest-way phase = spectral, no cancellation), filter in the spectral domain, cut at the mip level, real IFFT. Rebuild only when an input changed and crossfade two cycle buffers.
+- Band limit with 2x oversampling: keep harmonics up to the host sample rate / f0 (not Nyquist); warps then have an octave of headroom and the halfband decimator removes the rest. Include the warp's phase stretch (sync, formant) in f0.
+- Resynthesis: YIN needs an octave check (a much deeper dip at 2x the lag = the true period). Phases relative to the fundamental (phi_h - h*phi_1) make frames from different windows consistent.
+- Swapping big tables to the audio thread: hazard pointer (`do { p = latest; hazard = p; } while (latest != p)`), the message thread frees retired tables that are neither latest nor hazard.
