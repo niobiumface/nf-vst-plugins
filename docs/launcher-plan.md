@@ -9,7 +9,7 @@ costs for the developer or the user.
 |---|---|---|
 | 1 | Release foundation: per-plugin versions, catalog, packages, signed manifest, CI | Built, first CI run pending |
 | 2 | Launcher core: detect, install, update, uninstall, locked-DLL handling, rollback | Open |
-| 3 | Launcher UI: glass shell, series, global search, theme morphs | Open |
+| 3 | Launcher UI: glass shell, series, global search, theme morphs | UI prototype in `apps/Launcher` with demo data, no network or disk access |
 | 4 | Launcher self-update and setup program | Open |
 | 5 | Code signing (SignPath application), clean-machine and real-host tests, public release | Open |
 
