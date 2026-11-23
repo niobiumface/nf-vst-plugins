@@ -1,5 +1,6 @@
 juce_add_plugin(Rot
     COMPANY_NAME "n-f.pro"
+    VERSION "${NF_VERSION_Rot}"
     PLUGIN_MANUFACTURER_CODE Glab
     PLUGIN_CODE Rotc
     FORMATS VST3 Standalone

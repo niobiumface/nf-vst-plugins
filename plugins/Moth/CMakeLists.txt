@@ -1,5 +1,6 @@
 juce_add_plugin(Moth
     COMPANY_NAME "n-f.pro"
+    VERSION "${NF_VERSION_Moth}"
     PLUGIN_MANUFACTURER_CODE Glab
     PLUGIN_CODE Mthx
     FORMATS VST3 Standalone

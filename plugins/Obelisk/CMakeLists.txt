@@ -1,5 +1,6 @@
 juce_add_plugin(Obelisk
     COMPANY_NAME "n-f.pro"
+    VERSION "${NF_VERSION_Obelisk}"
     PLUGIN_MANUFACTURER_CODE Glab
     PLUGIN_CODE Oblk
     FORMATS VST3 Standalone

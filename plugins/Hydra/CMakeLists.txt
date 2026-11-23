@@ -1,5 +1,6 @@
 juce_add_plugin(Hydra
     COMPANY_NAME "n-f.pro"
+    VERSION "${NF_VERSION_Hydra}"
     PLUGIN_MANUFACTURER_CODE Glab
     PLUGIN_CODE Hdra
     FORMATS VST3 Standalone

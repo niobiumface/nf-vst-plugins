@@ -1,5 +1,6 @@
 juce_add_plugin(Lich
     COMPANY_NAME "n-f.pro"
+    VERSION "${NF_VERSION_Lich}"
     PLUGIN_MANUFACTURER_CODE Glab
     PLUGIN_CODE Lich
     FORMATS VST3 Standalone

@@ -1,5 +1,6 @@
 juce_add_plugin(IronS
     COMPANY_NAME "n-f.pro"
+    VERSION "${NF_VERSION_IronS}"
     PLUGIN_MANUFACTURER_CODE Glab
     PLUGIN_CODE IrnS
     FORMATS VST3 Standalone

@@ -1,10 +1,17 @@
 # Changelog
 
 All notable changes to the n-f.pro plugins are listed here, newest first. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The plugins do not have individual version numbers yet, so
-entries are grouped by date. The story behind the changes is in [DEVLOG.md](DEVLOG.md).
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries are grouped by date. Each plugin has its own version in
+`release/catalog.json`. The story behind the changes is in [DEVLOG.md](DEVLOG.md).
 
 ## 2026-11-23
+
+### Release system
+
+#### Added
+- Individual plugin versions, series and launcher metadata in `release/catalog.json`.
+- Release tool and GitHub Actions workflow: reproducible plugin packages and an Ed25519-signed update manifest.
+- Launcher design and roadmap in `docs/launcher-plan.md`.
 
 ### VMC-1
 

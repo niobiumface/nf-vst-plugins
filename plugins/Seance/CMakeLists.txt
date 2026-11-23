@@ -1,5 +1,6 @@
 juce_add_plugin(Seance
     COMPANY_NAME "n-f.pro"
+    VERSION "${NF_VERSION_Seance}"
     PLUGIN_MANUFACTURER_CODE Glab
     PLUGIN_CODE Sean
     FORMATS VST3 Standalone

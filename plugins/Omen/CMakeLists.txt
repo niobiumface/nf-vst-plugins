@@ -1,5 +1,6 @@
 juce_add_plugin(Omen
     COMPANY_NAME "n-f.pro"
+    VERSION "${NF_VERSION_Omen}"
     PLUGIN_MANUFACTURER_CODE Glab
     PLUGIN_CODE Omnx
     FORMATS VST3 Standalone

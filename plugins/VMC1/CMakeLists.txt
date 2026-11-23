@@ -1,5 +1,6 @@
 juce_add_plugin(VMC1
     COMPANY_NAME "n-f.pro"
+    VERSION "${NF_VERSION_VMC1}"
     PLUGIN_MANUFACTURER_CODE Glab
     PLUGIN_CODE Vmc1
     FORMATS VST3 Standalone

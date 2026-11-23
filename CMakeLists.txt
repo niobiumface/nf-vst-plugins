@@ -23,6 +23,18 @@ function(nf_deploy_vst3 target)
         VERBATIM)
 endfunction()
 
+# Per-plugin versions: release/catalog.json is the only place they are set (NF_VERSION_<target>)
+set(NF_CATALOG_FILE "${CMAKE_CURRENT_SOURCE_DIR}/release/catalog.json")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${NF_CATALOG_FILE}")
+file(READ "${NF_CATALOG_FILE}" nf_catalog)
+string(JSON nf_plugin_count LENGTH "${nf_catalog}" plugins)
+math(EXPR nf_plugin_last "${nf_plugin_count} - 1")
+foreach(nf_i RANGE ${nf_plugin_last})
+    string(JSON nf_target GET "${nf_catalog}" plugins ${nf_i} target)
+    string(JSON nf_version GET "${nf_catalog}" plugins ${nf_i} version)
+    set(NF_VERSION_${nf_target} "${nf_version}")
+endforeach()
+
 add_subdirectory(libs/JUCE)
 
 # Shared header-only libraries

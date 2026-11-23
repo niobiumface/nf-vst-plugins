@@ -1,5 +1,6 @@
 juce_add_plugin(Sub
     COMPANY_NAME "n-f.pro"
+    VERSION "${NF_VERSION_Sub}"
     PLUGIN_MANUFACTURER_CODE Glab
     PLUGIN_CODE Subx
     FORMATS VST3 Standalone

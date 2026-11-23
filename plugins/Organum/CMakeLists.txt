@@ -1,5 +1,6 @@
 juce_add_plugin(Organum
     COMPANY_NAME "n-f.pro"
+    VERSION "${NF_VERSION_Organum}"
     PLUGIN_MANUFACTURER_CODE Glab
     PLUGIN_CODE Orgm
     FORMATS VST3 Standalone

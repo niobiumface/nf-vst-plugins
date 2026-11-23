@@ -81,6 +81,12 @@ pixel splash; same processor wiring (`splashSound`, `splashPending`), the editor
 `C:\Program Files\Common Files\VST3` and `%LOCALAPPDATA%\Programs\Common\VST3` (warns, never fails, e.g. while a DAW holds the DLL).
 Call it in every new plugin's CMakeLists; option `PLUGINS_DEPLOY_VST3` (ON).
 
+## Releases and launcher
+`release/catalog.json` is the single source of truth for plugin versions, series and launcher metadata. Every new plugin
+needs an entry there and `VERSION "${NF_VERSION_<Target>}"` in `juce_add_plugin`. `tools/release/nf_release.py check`
+validates this. A pushed `release-*` tag runs `.github/workflows/release.yml` (build, package, signed manifest on GitHub
+Releases), see `release/README.md`. Launcher design and roadmap: `docs/launcher-plan.md`. Never commit the private signing key.
+
 ## Conventions
 - UI text and comments in English; talk to the user in German.
 - Never rename parameter IDs or plugin codes once released.
