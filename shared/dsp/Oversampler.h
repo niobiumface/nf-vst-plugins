@@ -6,10 +6,11 @@
 
 namespace sdsp
 {
-/** Linear-phase 4x oversampler (double precision, up to 2 channels) built from two polyphase half-band FIR stages,
-    Kaiser-windowed for -140 dB stop band:
-      stage 1 (1x <-> 2x): flat 0..20 kHz (at 48 kHz), stop band from 28 kHz, 119 taps (60 multiplies per sample pair)
-      stage 2 (2x <-> 4x): flat 0..28 kHz, stop band from 68 kHz, 51 taps
+/** Linear-phase oversampler (double precision, up to 2 channels) built from polyphase half-band FIR stages,
+    Kaiser-windowed for -140 dB stop band. The factor follows the host rate so the model always runs at 176-192 kHz:
+    4x up to 60 kHz, 2x up to 120 kHz, 1x above (no filters, no latency). Filter lengths are designed per rate:
+      stage 1: flat to 20 kHz at 44.1/48 kHz (0.42 fs at higher rates), stop band mirrored around fs/2
+      stage 2: flat to stage 1's stop band edge
     Unlike juce::dsp::Oversampling (whose integer-latency mode adds a Thiran allpass, i.e. a frequency-dependent
     delay), the latency here is an exact integer by construction: stage 2's half-sample remainder is completed with a
     2-sample delay at 4x. So bypass, dry/wet and parallel use null perfectly against the delayed input.
@@ -20,12 +21,14 @@ namespace sdsp
 class Oversampler4x
 {
 public:
-    static constexpr int factor = 4;
+    int factor() const noexcept { return osFactor; }
 
-    void prepare (int maxBlock)
+    void prepare (double sampleRate, int maxBlock)
     {
-        s1.design (29); // N = 119
-        s2.design (12); // N = 51
+        osFactor = sampleRate <= 60000.0 ? 4 : (sampleRate <= 120000.0 ? 2 : 1);
+        const double fp1 = sampleRate <= 50000.0 ? std::min (20000.0, 0.4535 * sampleRate) : 0.42 * sampleRate;
+        s1.design (tapsFor (fp1, 2.0 * sampleRate));
+        s2.design (tapsFor (sampleRate - fp1, 4.0 * sampleRate));
         maxN = std::max (1, maxBlock);
         for (int c = 0; c < 2; ++c)
         {
@@ -33,7 +36,7 @@ public:
             high[c].assign ((size_t) maxN * 4, 0.0);
         }
         // stage-2 round trip is 2 * c2 samples at 4x = c2 / 2 at 1x (c2 odd); pad to a multiple of 4 at 4x
-        pad = (4 - (2 * s2.centre()) % 4) % 4;
+        pad = osFactor == 4 ? (4 - (2 * s2.centre()) % 4) % 4 : 0;
         reset();
     }
 
@@ -49,11 +52,28 @@ public:
     }
 
     /** Latency in samples at the base rate (exact). */
-    int latency() const noexcept { return s1.centre() + (2 * s2.centre() + pad) / 4; }
+    int latency() const noexcept
+    {
+        return osFactor == 1 ? 0 : (osFactor == 2 ? s1.centre() : s1.centre() + (2 * s2.centre() + pad) / 4);
+    }
 
     /** Upsamples n base-rate samples per channel; returns the 4x buffer of channel c via data(c). */
     void up (const double* const* in, int numCh, int n) noexcept
     {
+        if (osFactor == 1)
+        {
+            for (int c = 0; c < numCh; ++c) std::copy (in[c], in[c] + n, high[c].data());
+            return;
+        }
+        if (osFactor == 2)
+        {
+            for (int c = 0; c < numCh; ++c)
+            {
+                double* h = high[c].data();
+                for (int i = 0; i < n; ++i) s1.up (c, in[c][i], h[2 * i], h[2 * i + 1]);
+            }
+            return;
+        }
         for (int c = 0; c < numCh; ++c)
         {
             double* m = mid[c].data();
@@ -79,6 +99,20 @@ public:
     /** Downsamples the (processed) 4x buffers back into out. */
     void down (double* const* out, int numCh, int n) noexcept
     {
+        if (osFactor == 1)
+        {
+            for (int c = 0; c < numCh; ++c) std::copy (high[c].data(), high[c].data() + n, out[c]);
+            return;
+        }
+        if (osFactor == 2)
+        {
+            for (int c = 0; c < numCh; ++c)
+            {
+                const double* h = high[c].data();
+                for (int i = 0; i < n; ++i) out[c][i] = s1.down (c, h[2 * i], h[2 * i + 1]);
+            }
+            return;
+        }
         for (int c = 0; c < numCh; ++c)
         {
             double* h = high[c].data();
@@ -89,6 +123,14 @@ public:
     }
 
 private:
+    /** Kaiser length estimate for a half-band with passband edge fp at rate fsHigh -> k (N = 4k + 3). */
+    static int tapsFor (double fp, double fsHigh) noexcept
+    {
+        const double width = std::max (0.01, (0.5 * fsHigh - 2.0 * fp) / fsHigh);
+        const double N = (140.0 - 7.95) / (14.36 * width);
+        return std::clamp ((int) std::ceil ((N - 3.0) / 4.0), 6, 120);
+    }
+
     struct HalfBand
     {
         int k = 0;
@@ -183,6 +225,6 @@ private:
     HalfBand s1, s2;
     std::array<std::vector<double>, 2> mid, high;
     std::array<std::array<double, 4>, 2> padLine {};
-    int pad = 0, padPos = 0, maxN = 1;
+    int pad = 0, padPos = 0, maxN = 1, osFactor = 4;
 };
 } // namespace sdsp

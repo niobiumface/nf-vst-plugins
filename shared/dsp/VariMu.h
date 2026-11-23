@@ -7,7 +7,7 @@ namespace sdsp
 {
 /** Variable-mu tube compressor, modelled after the classic broadcast feedback design
     (push-pull remote-cutoff gain stage, diode rectifier sidechain, triode output stage, transformers in and out).
-    Runs at the oversampled rate (the plugin wraps it in 4x linear-phase oversampling). Internal level 1.0 = 0 dBFS.
+    Runs at about 176-192 kHz (the plugin oversamples 4x / 2x / 1x depending on the host rate). Internal level 1.0 = 0 dBFS.
     Everything is double precision: the 5 Hz coupling high-passes and the 90 Hz core-flux low band at 192 kHz would
     otherwise leave a float rounding floor around -150 dBFS and coefficient error in the bass.
 
@@ -16,7 +16,7 @@ namespace sdsp
       -> input gain -> 6BC8 push-pull remote-cutoff stage
       -> 6CG7 triode output stage (asymmetric, 2nd harmonic)
       -> output transformer (200 / 600 ohm load: LF iron + HF corner) -> output gain
-    Sidechain (feedback, stereo linked): 6CG7 output -> 25 Hz HPF -> full-wave 6AL5 rectifier with a soft diode knee
+    Sidechain (feedback; linked, dual mono or mid/side): 6CG7 output -> 12 dB/oct HPF (25..400 Hz) -> full-wave 6AL5 rectifier with a soft diode knee
       -> RC detector (attack = charge resistor, recovery = discharge, a slow second cap for program-dependent release)
       -> ripple hold (12 ms peak hold before the discharge starts: no per-cycle ripple on bass, i.e. no LF intermodulation)
       -> grid RC network (2-pole lowpass whose corner follows the attack time) -> bias of the 6BC8.
@@ -60,7 +60,7 @@ public:
             c.in.prepare (fs, 70000.0, 0.62, 0.06, 6.0);
             c.out600.prepare (fs, 52000.0, 0.9, 0.12, 5.0);
             c.out200.prepare (fs, 30000.0, 0.6, 0.4, 9.0);
-            c.scHp.prepare (fs, 25.0);
+            c.scHp.set (fs, scHz);
         }
         slowCoef = coef (1.4);
         impFadeStep = 1.0 / (0.02 * fs);
@@ -74,9 +74,11 @@ public:
     void reset() noexcept
     {
         for (auto& c : ch) c.reset();
-        cvA = cvB = g1 = cv = 0.0;
-        holdCount = 0;
         impMix = impTarget;
+        link = linkTarget;
+        rot = rotTarget;
+        rotC = std::cos (rot * 0.7853981633974483);
+        rotS = std::sin (rot * 0.7853981633974483);
     }
 
     void setAttack (int index) noexcept
@@ -110,26 +112,47 @@ public:
     /** -1..1 push-pull balance trim; 0 = nulled. */
     void setBalance (T b) noexcept { eps = std::clamp (b, (T) -1, (T) 1) * 0.008; }
 
-    /** One stereo frame. inGain / outGain are linear and smoothed by the caller. `wet` 0..1 crossfades to the dry
-        input (bypass), which still passes the same oversampling filters, so latency never changes. */
-    void processFrame (T& l, T& r, T inGain, T outGain, T wet) noexcept
+    /** 0 = linked, 1 = dual mono, 2 = mid/side. Crossfaded (the M/S matrix is a rotation, so it morphs without clicks). */
+    void setStereoMode (int mode) noexcept
     {
-        const T dryL = l, dryR = r;
-        const T e = std::exp (-cv);
-        const T invLim = 1.0 / (gridBias + cv);
+        linkTarget = mode == 0 ? 1.0 : 0.0;
+        rotTarget = mode == 2 ? 1.0 : 0.0;
+    }
 
-        T s[2] = { l, r };
-        T sc = 0.0;
+    /** Corner of the 12 dB/oct sidechain high-pass (the detector stops reacting to the bass below it). */
+    void setSidechainHpf (T hz) noexcept
+    {
+        if (std::abs (hz - scHz) < 0.01) return;
+        scHz = hz;
+        for (auto& c : ch) c.scHp.set (fs, hz);
+    }
+
+    /** One stereo frame at the oversampled rate. inGain / outGain are linear and smoothed by the caller. */
+    void processFrame (T& l, T& r, T inGain, T outGain) noexcept
+    {
         if (impMix != impTarget)
         {
             if (impMix == 0.0 || impMix == 1.0) // starting a crossfade: the idle tap picks up the live tap's state
                 for (auto& c : ch) { if (impMix == 1.0) c.out200.copyStateFrom (c.out600); else c.out600.copyStateFrom (c.out200); }
             impMix += std::clamp (impTarget - impMix, -impFadeStep, impFadeStep);
         }
+        if (link != linkTarget) link += std::clamp (linkTarget - link, -impFadeStep, impFadeStep);
+        if (rot != rotTarget)
+        {
+            rot += std::clamp (rotTarget - rot, -impFadeStep, impFadeStep);
+            rotC = std::cos (rot * 0.7853981633974483);
+            rotS = std::sin (rot * 0.7853981633974483);
+        }
+
+        T s[2] = { rotC * l + rotS * r, rotC * r - rotS * l };
+        T sc[2];
 
         for (int c = 0; c < 2; ++c)
         {
             auto& st = ch[(size_t) c];
+            const T bias = st.cv;
+            const T e = std::exp (-bias);
+            const T invLim = 1.0 / (gridBias + bias);
             const T x = st.in.process (s[c]) * inGain;
 
             // 6BC8 push-pull remote-cutoff stage
@@ -156,7 +179,7 @@ public:
             // 6CG7 output stage
             y = triode (y);
 
-            sc = std::max (sc, std::abs (st.scHp.process (y)));
+            sc[c] = std::abs (st.scHp.process (y));
 
             // only the selected output tap runs; both only while the switch crossfades
             T o;
@@ -170,30 +193,36 @@ public:
             s[c] = o * outGain;
         }
 
-        // 6AL5 rectifier + RC detector (feedback: uses this sample's output for the next sample's bias)
+        // 6AL5 rectifier + RC detector per channel (feedback: this sample's output sets the next sample's bias)
         const T knee = diodeKnee * voice.knee;
-        const T over = sc - threshold;
-        const T drive = over > knee ? over : (over > -knee ? (over + knee) * (over + knee) / (4.0 * knee) : 0.0);
-        const T target = sensitivity * voice.sens * drive;
-        if (target > cvA)
+        const T peak = std::max (sc[0], sc[1]);
+        for (int c = 0; c < 2; ++c)
         {
-            cvA += (target - cvA) * attCoef;
-            holdCount = holdSamples;
+            auto& st = ch[(size_t) c];
+            const T v = sc[c] + link * (peak - sc[c]);
+            const T over = v - threshold;
+            const T drive = over > knee ? over : (over > -knee ? (over + knee) * (over + knee) / (4.0 * knee) : 0.0);
+            const T target = sensitivity * voice.sens * drive;
+            if (target > st.cvA)
+            {
+                st.cvA += (target - st.cvA) * attCoef;
+                st.holdCount = holdSamples;
+            }
+            else if (st.holdCount > 0) --st.holdCount;   // ripple hold: wait for the next half cycle before discharging
+            else st.cvA -= st.cvA * relCoef;
+            st.cvB += (st.cvA - st.cvB) * slowCoef;
+            const T det = std::min (maxGrNepers, std::max (st.cvA, st.cvB * share));
+            // grid RC network (2 poles)
+            st.g1 += (det - st.g1) * gridCoef;
+            st.cv += (st.g1 - st.cv) * gridCoef;
         }
-        else if (holdCount > 0) --holdCount;   // ripple hold: wait for the next half cycle before discharging
-        else cvA -= cvA * relCoef;
-        cvB += (cvA - cvB) * slowCoef;
-        const T det = std::min (maxGrNepers, std::max (cvA, cvB * share));
-        // grid RC network (2 poles)
-        g1 += (det - g1) * gridCoef;
-        cv += (g1 - cv) * gridCoef;
 
-        l = dryL + wet * (s[0] - dryL);
-        r = dryR + wet * (s[1] - dryR);
+        l = rotC * s[0] - rotS * s[1];
+        r = rotS * s[0] + rotC * s[1];
     }
 
-    /** Current gain reduction in dB (positive). */
-    T gainReductionDb() const noexcept { return cv * 8.685889638065035; }
+    /** Current gain reduction in dB (positive, the larger of the two channels). */
+    T gainReductionDb() const noexcept { return std::max (ch[0].cv, ch[1].cv) * 8.685889638065035; }
 
     int getAttack() const noexcept { return attackIdx; }
     int getRecovery() const noexcept { return recoveryIdx; }
@@ -207,7 +236,7 @@ public:
 
 private:
     /** tanh, 7/6 Lambert continued fraction: |error| < 2e-7 for |x| < 2, monotonic, clamped beyond 4.97. */
-    static T fastTanh (T x) noexcept
+    static constexpr T fastTanh (T x) noexcept
     {
         x = std::clamp (x, (T) -4.97, (T) 4.97);
         const T x2 = x * x;
@@ -218,7 +247,7 @@ private:
     static T triode (T x) noexcept
     {
         constexpr T k = 0.35, c = 0.2;
-        constexpr T tc = 0.069886340; // tanh (k * c)
+        constexpr T tc = fastTanh (k * c); // the same function as below, so silence maps to exactly 0
         constexpr T norm = 1.0 / (k * (1.0 - tc * tc));
         return (fastTanh (k * (x + c)) - tc) * norm;
     }
@@ -238,6 +267,30 @@ private:
             return x - lp;
         }
         void reset() noexcept { s = 0.0; }
+    };
+
+    /** 12 dB/oct Butterworth TPT high-pass for the sidechain. */
+    struct ScHighPass
+    {
+        T a1 = 1.0, a2 = 0.0, a3 = 0.0, ic1 = 0.0, ic2 = 0.0;
+        static constexpr T k = 1.414213562373095;
+        void set (T sr, T hz) noexcept
+        {
+            const T g = std::tan (3.141592653589793 * hz / sr);
+            a1 = 1.0 / (1.0 + g * (g + k));
+            a2 = g * a1;
+            a3 = g * a2;
+        }
+        T process (T x) noexcept
+        {
+            const T v3 = x - ic2;
+            const T v1 = a1 * ic1 + a2 * v3;
+            const T v2 = ic2 + a2 * ic1 + a3 * v3;
+            ic1 = 2.0 * v1 - ic1;
+            ic2 = 2.0 * v2 - ic2;
+            return x - k * v1 - v2;
+        }
+        void reset() noexcept { ic1 = ic2 = 0.0; }
     };
 
     /** Transformer: coupling HPF, low band saturates (core flux grows towards low frequencies), 2-pole TPT lowpass
@@ -282,17 +335,24 @@ private:
     struct Channel
     {
         Transformer in, out600, out200;
-        OnePoleHp scHp;
-        void reset() noexcept { in.reset(); out600.reset(); out200.reset(); scHp.reset(); }
+        ScHighPass scHp;
+        T cvA = 0.0, cvB = 0.0, g1 = 0.0, cv = 0.0;
+        int holdCount = 0;
+        void reset() noexcept
+        {
+            in.reset(); out600.reset(); out200.reset(); scHp.reset();
+            cvA = cvB = g1 = cv = 0.0;
+            holdCount = 0;
+        }
     };
 
     std::array<Channel, 2> ch {};
     T fs = 192000.0;
-    T cvA = 0.0, cvB = 0.0, g1 = 0.0, cv = 0.0;
+    T scHz = 25.0, link = 1.0, linkTarget = 1.0, rot = 0.0, rotTarget = 0.0, rotC = 1.0, rotS = 0.0;
     T attCoef = 0.0, relCoef = 0.0, slowCoef = 0.0, gridCoef = 1.0, share = 0.5;
     T eps = 0.0;
     T impTarget = 1.0, impMix = 1.0, impFadeStep = 0.001;
-    int holdSamples = 2304, holdCount = 0;
+    int holdSamples = 2304;
     int attackIdx = -1, recoveryIdx = -1, pendingAttack = 4, pendingRecovery = 2;
     Voicing voice { 1.0, 1.0, 1.0, 0.5 };
 };

@@ -12,6 +12,9 @@ Two product lines:
 - `pixel-ui` – the `shared/pixelui` framework, palette and animation rules.
 - `studio-ui` – Studio Series: photoreal rack UI (`shared/studioui`: SDF ray-marched parts, panel, VU meter, controls, editor base).
 - `studio-dsp` – Studio Series: quality bar (aliasing, CPU, latency), analog-modelling recipes (vari-mu, triode, transformer, rectifier), measurements.
+- `dynamics-engineering` – compressor theory, ballistics, tempo-related timing, sidechain, stereo, parallel, per-instrument starting points, preset design.
+- `plugin-release-qa` – release gate: automated audit, real-time/host rules, pluginval, real-host and listening tests, feature bar, honest reporting.
+- `analog-modeling` – literature map and method for tube/transformer modelling, what is sourced and what is estimated.
 
 ## Quick build
 ```bash
@@ -43,10 +46,10 @@ JUCE is not committed: `git clone --depth 1 https://github.com/juce-framework/JU
 ## Studio Series (`shared/studioui`, skills `studio-ui` + `studio-dsp`)
 Rules: effects only; every unit is a photoreal 19" faceplate (1280 px = 19", 118 px per U) rendered in one shared light
 rig (ray-marched SDF parts with soft shadows/AO/reflections, powder-coat panel, silkscreen in Bahnschrift via `inkText`);
-own names and logos only (no real-brand trade dress); DSP in double precision at 4x with `sdsp::Oversampler4x`
-(`shared/dsp/Oversampler.h`: polyphase half-band FIR, -140 dB, linear phase, exact integer latency - not
-juce::dsp::Oversampling, whose integer-latency mode adds a Thiran allpass), double-precision host path, bypass crossfaded
-inside the oversampled domain; factory + user presets with a VFD program display; measured with
+own names and logos only (no real-brand trade dress); DSP in double precision at 176-192 kHz with `sdsp::Oversampler4x`
+(`shared/dsp/Oversampler.h`: 4x/2x/1x by host rate, polyphase half-band FIR designed per rate, -140 dB, linear phase, exact
+integer latency - not juce::dsp::Oversampling, whose integer-latency mode adds a Thiran allpass), double-precision host
+path, bypass and dry/wet at the host rate against a pure delay (null over the whole band); `--audit` must pass; factory + user presets with a VFD program display; measured with
 `<name>_snapshot --measure` (alias floor <= -90 dB at +20 dB drive, bypass null <= -140 dB below 20 kHz, <= 5 % of one
 core at 48 kHz stereo). Splash: **`studio::Splash`** (`shared/studioui/StudioSplash.h`, photoreal brushed nameplate,
 shaded per frame) + `studio::SplashSound` (`shared/brand/StudioSplashSound.h`, timeline `StudioTimeline.h`) instead of the
@@ -55,17 +58,17 @@ pixel splash; same processor wiring (`splashSound`, `splashPending`), the editor
   (`shared/dsp/VariMu.h`, double): input transformer -> 6BC8 push-pull remote-cutoff stage (exp law: GR linear in dB, sinh
   curvature, grid-current limit) -> 6CG7 triode output stage -> output transformer with 200/600 ohm load; feedback
   sidechain with a 6AL5 full-wave rectifier (soft diode knee, RC attack, discharge recovery + slow cap for program-dependent
-  release), 12 ms ripple hold (no per-cycle bass ripple), 2-pole grid RC network (corner 0.4 / attack), stereo linked.
+  release), 12 ms ripple hold (no per-cycle bass ripple), 2-pole grid RC network (corner 0.4 / attack), STEREO linked / dual / mid-side (click-free rotation), SC HPF 12 dB/oct 25-400 Hz.
   INPUT 0..10 (-20..+20 dB), ATTACK 1..9 (0.2-16 ms) + voicings M1 (fast/grabby), M2 (soft wide knee), M3 (slow glue),
   RECOVERY 1..6 (60 ms-2.4 s) + HOLD (30 s), OUTPUT -6..+24 dB in 1 dB detents, IMPEDANCE 200/600, BAL trim (push-pull
-  balance: nulled = clean, off = even harmonics + CV thump), METER IN/GR/OUT, POWER (= bypass). 22 factory programs
+  balance: nulled = clean, off = even harmonics + CV thump), METER IN/GR/OUT, MIX (parallel, OUTPUT acts on the wet path), A/B (saved with the session), POWER (= bypass). 25 factory programs
   (`Presets.h`, level-matched to +-0.5 dB on the test loop), user presets `.vmc1` in Documents/n-f.pro/VMC-1 Presets;
   PROGRAM section: VFD dot-matrix display (click = list / save / folder, `*` = modified) + prev/next push buttons.
   Measured: soft knee from about -20 dBFS, ratio ~2:1 rising to ~4:1, THD 0.1-0.4 % (H2 dominant), alias floor
-  -92..-94 dB at +20 dB drive, bypass null -147 dB below 20 kHz, 3.3 % CPU @48 kHz stereo, latency 72 samples.
+  -92..-94 dB at +20 dB drive, bypass and MIX 0 are a pure delay (full-band null).
   UI (3U, 1280x354, resizable 60-200 %): bakelite pointer knobs, big backlit VU (VU + gain-reduction scales, real
   ballistics, warm-up), red jewel pilot lamp, chrome bat toggles, BAL screwdriver trim, rack ears with screws.
-  `vmc1_snapshot` has `--measure`, `--presets`, `--wav`, `--splash` (frames + splash.wav), `--knobcost`, `--fonts`.
+  `vmc1_snapshot` has `--audit` (release gate), `--measure`, `--presets`, `--wav`, `--splash` (frames + splash.wav), `--knobcost`, `--fonts`.
 
 ## n-f.pro splash (`shared/brand/`, use it in every new plugin)
 - `NfSplash.h` – `nf::Splash`, a `px::ModalLayer`: "n-" stands, an inverted cross falls and sticks in the ground, its top snaps over into the "f", ".pro" glitches in, zoom + dither fade into the editor. Click skips.

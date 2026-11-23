@@ -21,13 +21,14 @@ struct VmcMeters
     }
 };
 
-class VMC1Processor : public juce::AudioProcessor
+class VMC1Processor : public juce::AudioProcessor, private juce::AsyncUpdater
 {
 public:
     VMC1Processor();
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
+    void reset() override;
     bool isBusesLayoutSupported (const BusesLayout&) const override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
     void processBlock (juce::AudioBuffer<double>&, juce::MidiBuffer&) override;
@@ -40,7 +41,7 @@ public:
     const juce::String getName() const override { return "VMC-1"; }
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.0; }
+    double getTailLengthSeconds() const override { return 0.05; } // filter ring-out after the latency
 
     // ---- programs: factory presets (host program list) + user presets (files)
     int getNumPrograms() override { return presets::count; }
@@ -58,6 +59,13 @@ public:
     juce::String getPresetDisplayName() const;
     /** Steps through factory presets, then user presets (wraps). */
     void stepPreset (int delta);
+    /** Loads a factory program (message thread), also when it is already the current one. */
+    void loadFactoryProgram (int index);
+
+    // ---- A/B compare (both settings are saved with the session)
+    void switchAB();
+    void copyActiveToOther();
+    int getActiveSlot() const noexcept { return activeSlot; }
 
     void getStateInformation (juce::MemoryBlock&) override;
     void setStateInformation (const void*, int) override;
@@ -70,6 +78,8 @@ public:
 
 private:
     template <typename S> void process (juce::AudioBuffer<S>&);
+    void handleAsyncUpdate() override;
+    void storeOtherSlot();
     void applyValues (const std::map<juce::String, float>&);
     std::map<juce::String, float> currentValues() const;
     static bool presetSkips (const juce::String& id) { return id == params::bypass || id == params::meter; }
@@ -78,17 +88,23 @@ private:
     /** 4x linear phase, -140 dB, exact integer latency (shared/dsp/Oversampler.h). */
     sdsp::Oversampler4x oversampling;
     juce::AudioBuffer<double> work;
+    juce::AudioBuffer<double> dryLine, dryBlock;   // dry path: a pure delay of exactly the oversampler's latency
+    int dryPos = 0, dryLen = 0;
     juce::SmoothedValue<double, juce::ValueSmoothingTypes::Multiplicative> inS, outS;
-    juce::SmoothedValue<double> wetS;
+    juce::SmoothedValue<double> wetS;              // at the host rate: (1 - bypass) * mix
     int maxBlock = 512;
 
     int currentPreset = 0;
+    std::atomic<int> pendingProgram { -1 };
+    int activeSlot = 0;
+    std::map<juce::String, float> otherSlot;
     juce::String userPresetName;
     juce::File userPresetFile;
     std::map<juce::String, float> userReference;
 
     std::atomic<float>* pInput; std::atomic<float>* pAttack; std::atomic<float>* pRecovery; std::atomic<float>* pOutput;
     std::atomic<float>* pImpedance; std::atomic<float>* pBalance; std::atomic<float>* pBypass;
+    std::atomic<float>* pMix; std::atomic<float>* pSidechain; std::atomic<float>* pStereo;
     juce::AudioProcessorParameter* bypassParam = nullptr;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (VMC1Processor)

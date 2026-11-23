@@ -35,11 +35,13 @@ private:
     studio::Splash splash;
     std::unique_ptr<juce::FileChooser> chooser;
 
-    sui::RotaryKnob kInput, kAttack, kRecovery, kOutput, kMeter;
+    sui::RotaryKnob kInput, kAttack, kRecovery, kOutput, kMeter, kSidechain, kStereo, kMix;
     sui::ToggleSwitch tImpedance, tPower;
     sui::TrimPot trimBal;
     sui::VfdDisplay vfd;
-    sui::PushButton bPrev, bNext;
+    sui::PushButton bPrev, bNext, bAB;
+    juce::String programText;
+    float programClock = 1.0f;
 
     sui::VuGeometry vu;
     sui::MeterBezel bezel;

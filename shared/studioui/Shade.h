@@ -221,7 +221,7 @@ inline V3 shade (const Mat& m, V3 n, V3 v, float shadow, float ao) noexcept
 template <typename Fn>
 void parallelRows (int n, Fn&& fn)
 {
-    const int threads = std::clamp ((int) std::thread::hardware_concurrency(), 1, 16);
+    const int threads = std::clamp ((int) std::thread::hardware_concurrency() / 2, 1, 6); // leave cores to the host's audio threads
     if (n < 32 || threads == 1) { for (int y = 0; y < n; ++y) fn (y); return; }
     std::vector<std::thread> pool;
     pool.reserve ((size_t) threads);

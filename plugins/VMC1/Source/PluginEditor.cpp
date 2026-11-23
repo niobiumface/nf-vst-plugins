@@ -5,9 +5,11 @@ using namespace sui;
 namespace
 {
 // ---- layout (logical px, 1280 x 354 = 19" x 3U)
-constexpr float inX = 335, inY = 190, bigR = 44;
+constexpr float inX = 335, inY = 158, bigR = 44;
 constexpr float atX = 520, atY = 112, recY = 262, midR = 26;
-constexpr float outX = 1078, outY = 190;
+constexpr float outX = 1078, outY = 158;
+constexpr float row2Y = 292, row2R = 15;                  // second row below the big knobs
+constexpr float scX = 283, stX = 387, mixX = 1036, abX = 1122;
 constexpr float mtrX = 150, mtrY = 290, smallR = 17;
 constexpr float balX = 108, balY = 185, balU = 8.5f;
 constexpr float impX = 192, impY = 185, togU = 11;
@@ -31,6 +33,7 @@ const std::vector<float> attackAngles = spread (12, -150.0f, 150.0f);
 const std::vector<float> recoveryAngles = spread (7, -135.0f, 135.0f);
 const std::vector<float> outputAngles = spread (31, -150.0f, 150.0f);
 const std::vector<float> meterAngles = { -45.0f, 0.0f, 45.0f };
+const std::vector<float> stereoAngles = { -45.0f, 0.0f, 45.0f };
 
 struct Lbl { juce::Font font; float weight; };
 Lbl label (float h, bool bold = false, float kern = 0.06f)
@@ -65,11 +68,14 @@ VMC1Editor::VMC1Editor (VMC1Processor& p)
       kRecovery (*p.apvts.getParameter (params::recovery), atX, recY, midR, recoveryAngles),
       kOutput   (*p.apvts.getParameter (params::output), outX, outY, bigR, outputAngles),
       kMeter    (*p.apvts.getParameter (params::meter), mtrX, mtrY, smallR, meterAngles),
+      kSidechain (*p.apvts.getParameter (params::sidechain), scX, row2Y, row2R, {}, -135.0f, 135.0f),
+      kStereo   (*p.apvts.getParameter (params::stereo), stX, row2Y, row2R, stereoAngles),
+      kMix      (*p.apvts.getParameter (params::mix), mixX, row2Y, row2R, {}, -135.0f, 135.0f),
       tImpedance (*p.apvts.getParameter (params::impedance), impX, impY, togU, true),
       tPower     (*p.apvts.getParameter (params::bypass), pwrX, pwrY, togU, false),
       trimBal    (*p.apvts.getParameter (params::balance), balX, balY, balU, paintColour),
       vfd ({ vfdX - 76, vfdY - 9, 152, 18 }, 1.2f),
-      bPrev (prevX, btnY, btnU), bNext (nextX, btnY, btnU)
+      bPrev (prevX, btnY, btnU), bNext (nextX, btnY, btnU), bAB (abX, row2Y, 9.0f)
 {
     auto& ap = p.apvts;
     kInput.format = [&ap]
@@ -102,22 +108,29 @@ VMC1Editor::VMC1Editor (VMC1Processor& p)
     kOutput.tipLen = 1.35f;
     kMeter.tipLen = 1.25f;
 
-    vfd.text = [this]
-    {
-        const bool user = proc.getPresetDisplayName() != proc.getProgramName (proc.getCurrentProgram());
-        auto t = (user ? juce::String ("U  ") : juce::String (proc.getCurrentProgram() + 1).paddedLeft ('0', 2) + "  ")
-                 + proc.getPresetDisplayName().toUpperCase();
-        return proc.isPresetModified() ? t + " *" : t;
-    };
+    vfd.text = [this] { return programText; };
     vfd.onClick = [this] { showPresetMenu(); };
     vfd.format = [] { return juce::String ("PROGRAM  click for the list, save, folder"); };
     bPrev.onClick = [this] { proc.stepPreset (-1); };
     bNext.onClick = [this] { proc.stepPreset (1); };
+    bAB.onClick = [this] { proc.switchAB(); programClock = 1.0f; };
+    bAB.format = [this] { return juce::String ("COMPARE  now on ") + (proc.getActiveSlot() == 0 ? "A" : "B"); };
+    kSidechain.format = [&ap]
+    {
+        const float v = ap.getRawParameterValue (params::sidechain)->load();
+        return "SC HIGH-PASS  " + (v < params::scMin + 0.5f ? juce::String ("OFF") : juce::String (juce::roundToInt (v)) + " Hz");
+    };
+    kStereo.format = [&ap]
+    {
+        const char* names[] = { "LINKED", "DUAL MONO", "MID / SIDE" };
+        return juce::String ("STEREO  ") + names[juce::jlimit (0, 2, juce::roundToInt (ap.getRawParameterValue (params::stereo)->load()))];
+    };
+    kMix.format = [&ap] { return "MIX  " + juce::String (juce::roundToInt (ap.getRawParameterValue (params::mix)->load())) + " % compressed"; };
     bPrev.format = [] { return juce::String ("PREVIOUS PROGRAM"); };
     bNext.format = [] { return juce::String ("NEXT PROGRAM"); };
 
     for (Control* c : std::initializer_list<Control*> { &kInput, &kAttack, &kRecovery, &kOutput, &kMeter, &tImpedance, &tPower, &trimBal,
-                                                        &vfd, &bPrev, &bNext })
+                                                        &vfd, &bPrev, &bNext, &kSidechain, &kStereo, &kMix, &bAB })
         addControl (*c);
 
     // meter geometry
@@ -185,7 +198,7 @@ void VMC1Editor::paintSilkscreen (juce::Graphics& g)
     text (g, "METER", mtrX, mtrY + 34, label (10.0f, true, 0.25f), inkBlack);
 
     // --- input control
-    text (g, "INPUT", inX, 52, label (16.0f, true, 0.22f), inkBlack);
+    text (g, "INPUT", inX, 40, label (16.0f, true, 0.22f), inkBlack);
     for (int i = 0; i <= 10; ++i)
     {
         const float a = -135.0f + 27.0f * (float) i;
@@ -215,7 +228,7 @@ void VMC1Editor::paintSilkscreen (juce::Graphics& g)
     }
 
     // --- output
-    text (g, "OUTPUT  dB", outX, 52, label (16.0f, true, 0.22f), inkBlack);
+    text (g, "OUTPUT  dB", outX, 40, label (16.0f, true, 0.22f), inkBlack);
     for (int i = 0; i < 31; ++i)
     {
         const int db = i - 6;
@@ -228,12 +241,37 @@ void VMC1Editor::paintSilkscreen (juce::Graphics& g)
         }
     }
 
+    // --- second row: sidechain filter, stereo mode, mix, compare
+    for (int i = 0; i <= 6; ++i)
+    {
+        const float a = -135.0f + 45.0f * (float) i;
+        dot (g, polar (scX, row2Y, a, 24), 1.5f, inkBlack);
+        dot (g, polar (mixX, row2Y, a, 24), 1.5f, inkBlack);
+    }
+    const auto small = label (9.5f, true, 0.02f);
+    for (auto [str, x, deg] : { std::tuple { "OFF", scX, -135.0f }, { "400", scX, 135.0f }, { "DRY", mixX, -135.0f }, { "WET", mixX, 135.0f } })
+    {
+        const auto t = polar (x, row2Y, deg, 36);
+        text (g, str, t.x, t.y, small, inkBlack);
+    }
+    const char* stNames[] = { "LINK", "DUAL", "M/S" };
+    for (int i = 0; i < 3; ++i)
+    {
+        dot (g, polar (stX, row2Y, stereoAngles[(size_t) i], 24), 1.6f, inkBlack);
+        const auto t = polar (stX, row2Y, stereoAngles[(size_t) i], 36);
+        text (g, stNames[i], t.x, t.y, small, inkBlack);
+    }
+    text (g, "SC HPF", scX, row2Y + 43, label (10.0f, true, 0.2f), inkBlack);
+    text (g, "STEREO", stX, row2Y + 43, label (10.0f, true, 0.2f), inkBlack);
+    text (g, "MIX", mixX, row2Y + 43, label (10.0f, true, 0.2f), inkBlack);
+    text (g, "A / B", abX, row2Y + 43, label (10.0f, true, 0.2f), inkBlack);
+
     // --- right column: model plate, power
-    text (g, "COMPRESSOR", lampX, 126, label (11.5f, true, 0.12f), inkBlack);
-    text (g, "TYPE VMC-1", lampX, 141, label (11.5f, true, 0.12f), inkBlack);
+    text (g, "COMPRESSOR", lampX, 110, label (11.5f, true, 0.12f), inkBlack);
+    text (g, "TYPE VMC-1", lampX, 124, label (11.5f, true, 0.12f), inkBlack);
     g.setColour (inkBlack);
-    g.drawRect (juce::Rectangle<float> (lampX - 38, 152, 76, 15), 1.2f);
-    text (g, "VARIABLE-MU", lampX, 159.5f, label (9.0f, true, 0.18f), inkBlack);
+    g.drawRect (juce::Rectangle<float> (lampX - 38, 132, 76, 15), 1.2f);
+    text (g, "VARIABLE-MU", lampX, 139.5f, label (9.0f, true, 0.18f), inkBlack);
     text (g, juce::String (juce::CharPointer_UTF8 ("6BC8 \xc2\xb7 6CG7 \xc2\xb7 6AL5")), lampX, 178, label (8.5f, false, 0.05f), inkBlack);
     text (g, "ON", pwrX, pwrY - 38, label (11.5f, true, 0.1f), inkBlack);
     text (g, "OFF", pwrX, pwrY + 40, label (11.5f, true, 0.1f), inkBlack);
@@ -321,6 +359,7 @@ void VMC1Editor::showPresetMenu()
         userMenu.addItem (1000 + i, users[i].getFileNameWithoutExtension(), true, users[i].getFileNameWithoutExtension() == proc.getPresetDisplayName());
     menu.addSeparator();
     menu.addSubMenu ("User", userMenu, users.size() > 0);
+    menu.addItem (902, proc.getActiveSlot() == 0 ? "Copy A to B" : "Copy B to A");
     menu.addItem (900, "Save preset...");
     menu.addItem (901, "Open preset folder");
 
@@ -329,7 +368,8 @@ void VMC1Editor::showPresetMenu()
                         [safe = juce::Component::SafePointer<VMC1Editor> (this), users] (int r)
                         {
                             if (safe == nullptr || r <= 0) return;
-                            if (r <= presets::count) safe->proc.setCurrentProgram (r - 1);
+                            if (r <= presets::count) safe->proc.loadFactoryProgram (r - 1);
+                            else if (r == 902) safe->proc.copyActiveToOther();
                             else if (r >= 1000) safe->proc.loadUserPreset (users[r - 1000]);
                             else if (r == 900) safe->savePresetDialog();
                             else if (r == 901)
@@ -386,6 +426,17 @@ void VMC1Editor::settleForTest (float seconds)
 
 void VMC1Editor::tick (float dt)
 {
+    // program line: rebuilt ten times a second, not every frame
+    if ((programClock += dt) >= 0.1f)
+    {
+        programClock = 0.0f;
+        const bool user = proc.getPresetDisplayName() != proc.getProgramName (proc.getCurrentProgram());
+        auto t = juce::String (proc.getActiveSlot() == 0 ? "A " : "B ")
+                 + (user ? juce::String ("U  ") : juce::String (proc.getCurrentProgram() + 1).paddedLeft ('0', 2) + "  ")
+                 + proc.getPresetDisplayName().toUpperCase();
+        programText = proc.isPresetModified() ? t + " *" : t;
+    }
+
     auto& m = proc.meters;
     const int blocks = m.blocks.exchange (0, std::memory_order_relaxed);
     static constexpr float silenceAfter = 0.25f;
@@ -415,7 +466,7 @@ void VMC1Editor::tick (float dt)
         if (mode == 1) target = vu.zeroVu * std::pow (10.0f, -grAvg / 20.0f);
         else target = (mode == 0 ? inAvg : outAvg) / zeroVuMeanAbs * vu.zeroVu;
     }
-    needle.step (std::min (target, 1.3f), dt);
+    needle.step (std::isfinite (target) ? std::min (target, 1.3f) : 0.0f, dt);
 
     if (std::abs (needle.pos - shownDefl) > 2.0e-4f)
     {

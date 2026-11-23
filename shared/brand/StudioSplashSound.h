@@ -32,10 +32,10 @@ public:
     template <typename S>
     void mixInto (S* const* ch, int numCh, int numSamples, bool allowed) noexcept
     {
-        if (startReq.exchange (false)) { pos = 0; gain = allowed ? 1.0f : 0.0f; }
+        if (startReq.exchange (false)) { pos = 0; gain = allowed ? 1.0f : 0.0f; fadeOut = false; }
         if (stopReq.exchange (false))  fadeOut = true;
         const int len = (int) buf[0].size();
-        if (pos >= len || numCh == 0) return;
+        if (pos >= len || numCh == 0) { fadeOut = false; return; }
         const float target = (allowed && ! fadeOut) ? 1.0f : 0.0f;
         const float step = 1.0f / (0.03f * (float) fs);
         for (int i = 0; i < numSamples && pos < len; ++i, ++pos)
