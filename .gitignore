@@ -3,3 +3,13 @@ out/
 .vs/
 *.user
 libs/JUCE/
+
+# Never publish secrets or local settings (public repository)
+*.key
+*.pem
+*.pfx
+*.p12
+.env
+.env.*
+.nf-release/
+.claude/settings.local.json
