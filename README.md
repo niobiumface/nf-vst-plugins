@@ -42,6 +42,8 @@ the story behind them in [DEVLOG.md](DEVLOG.md).
 
 ## CUtTA
 
+<img src="docs/screenshots/cutta.png" alt="CUtTA plugin window" width="720">
+
 Gate and limiter in one strip, for drums, guitars, vocals and podcasts.
 
 - **Gate:** threshold (−80…0 dB), range (−80…0 dB), attack (0.05–50 ms), hold (0–500 ms), release (5–2000 ms)
@@ -51,12 +53,16 @@ Gate and limiter in one strip, for drums, guitars, vocals and podcasts.
 
 ## Sub
 
+<img src="docs/screenshots/sub.png" alt="Sub plugin window" width="720">
+
 Up to four cascaded zero-delay-feedback state-variable lowpass layers (12–48 dB/oct).
 
 - **Cutoff** 20 Hz–20 kHz, **Resonance** 0–100 %, **Layers** 1–4, **Drive** 0–24 dB, **Mix** 0–100 %, **Output** −24…+12 dB
 - The UI is a demon nun: the darker the filter, the further she sinks from standing to kneeling, head bowed
 
 ## Iron S
+
+<img src="docs/screenshots/irons.png" alt="Iron S plugin window" width="720">
 
 De-esser for vocals, podcasts and anything harsh, with a second stage for lip smacks and clicks.
 
@@ -73,6 +79,8 @@ De-esser for vocals, podcasts and anything harsh, with a second stage for lip sm
 
 ## Pyre
 
+<img src="docs/screenshots/pyre.png" alt="Pyre plugin window" width="720">
+
 Waveshaping saturator, 4× oversampled (linear-phase FIR, constant integer latency).
 
 - **Drive** 0–36 dB – or drag the fire up and down; the flame height *is* the level hitting the curve
@@ -84,6 +92,8 @@ Waveshaping saturator, 4× oversampled (linear-phase FIR, constant integer laten
 - Presets: INIT, EMBERS, WARM TUBE, TAPE GLUE, HOT TAPE, PARALLEL HEAT, DRUM CRUSH, BASS BURN, FUZZ BOX, SPUTTER, FOLDBACK, WITCH HOWL
 
 ## Séance
+
+<img src="docs/screenshots/seance.png" alt="Séance plugin window" width="720">
 
 Tape delay: every repeat goes through the record head again – darker, thinner and a little more saturated each time.
 
@@ -97,6 +107,8 @@ Tape delay: every repeat goes through the record head again – darker, thinner 
 
 ## Rot
 
+<img src="docs/screenshots/rot.png" alt="Rot plugin window" width="720">
+
 Bitcrusher / decimator. No oversampling and no lookahead: 0 samples latency, the aliasing of the sample & hold is part of the sound.
 
 - **Bits** 1–16 (continuous), **Quant** linear or mu-law, **Drive**
@@ -106,6 +118,8 @@ Bitcrusher / decimator. No oversampling and no lookahead: 0 samples latency, the
 
 ## Moth
 
+<img src="docs/screenshots/moth.png" alt="Moth plugin window" width="720">
+
 Chorus, flanger and phaser in one unit. Every voice has its own LFO; the dry signal passes with 0 samples latency.
 
 - **Mode** CHORUS / FLANGE / PHASE, **Moths** (voices) 1–6, **Rate** 0.02–10 Hz, **Depth**, **Spread** (stereo)
@@ -114,6 +128,8 @@ Chorus, flanger and phaser in one unit. Every voice has its own LFO; the dry sig
 - Presets: INIT, LANTERN GLOW, MOTH SWARM, WING BEAT, DUSTY WINGS, JET ASH, SINGED, INTO THE FLAME, DUSK PHASE, NIGHT CYCLE, CANDLE FLICKER, DEATHS HEAD
 
 ## Obelisk
+
+<img src="docs/screenshots/obelisk.png" alt="Obelisk plugin window" width="720">
 
 Drone generator – an instrument: up to 12 voices, 16 chord types.
 
@@ -127,6 +143,8 @@ Drone generator – an instrument: up to 12 voices, 16 chord types.
 
 ## Organum
 
+<img src="docs/screenshots/organum.png" alt="Organum plugin window" width="720">
+
 Bone organ – an instrument.
 
 - **9 drawbars** (16' … 1'), voicings CATHEDRAL (pipes with chiff and breath), WHEEL (tonewheels with key click and leakage), REGAL (reeds)
@@ -137,6 +155,8 @@ Bone organ – an instrument.
 - 21 factory presets
 
 ## Omen
+
+<img src="docs/screenshots/omen.png" alt="Omen plugin window" width="720">
 
 Transition FX generator for drops and transitions – an instrument: put it on its own track.
 
@@ -152,6 +172,8 @@ Transition FX generator for drops and transitions – an instrument: put it on i
 
 ## Hydra
 
+<img src="docs/screenshots/hydra.png" alt="Hydra plugin window" width="720">
+
 Virtual-analog poly synth – an instrument: 8 voices, poly / mono / legato with glide.
 
 - **3 heads** (oscillators): continuous morph sine → triangle → saw → rectangle → pulse, PWM, hard sync, ring and through-zero FM from the previous head, unison 1–16 with detune, spread and blend, **Drift** and **Character** (per-head analog tolerances); **Sever** mutes a head, **Regrow** rolls a new one
@@ -162,6 +184,8 @@ Virtual-analog poly synth – an instrument: 8 voices, poly / mono / legato with
 - **Display**: a three-headed serpent – head shape = waveform, jaw = level, FM bites, severed heads fall; the light cone from the cave mouth is the filter
 
 ## Lich
+
+<img src="docs/screenshots/lich.png" alt="Lich plugin window" width="720">
 
 Spectral wavetable synth with resynthesis – an instrument.
 
@@ -175,6 +199,8 @@ Spectral wavetable synth with resynthesis – an instrument.
 
 ## VMC-1
 
+<img src="docs/screenshots/vmc1.webp" alt="VMC-1 plugin window" width="960">
+
 Variable-mu tube compressor, the first Studio Series unit: a photoreal 3U faceplate with a backlit VU meter.
 
 - Modelled chain: input transformer → 6BC8 remote-cutoff push-pull stage → 6CG7 output stage → output transformer (200 / 600 Ω load); feedback sidechain with a 6AL5 rectifier
@@ -185,6 +211,8 @@ Variable-mu tube compressor, the first Studio Series unit: a photoreal 3U facepl
 - Measured: soft knee from about −20 dBFS, ratio ~2:1 rising to ~4:1, THD 0.1–0.4 %, alias floor −92 dB at +20 dB drive, bypass and MIX 0 null over the whole band
 
 ## KERF K-808
+
+<img src="docs/screenshots/kerf.webp" alt="KERF K-808 plugin window" width="960">
 
 Soft clipper, the second Studio Series unit: a photoreal 1U faceplate with needle meter and LED clip chain.
 
@@ -245,7 +273,7 @@ shared/brand      n-f.pro splash screens and sounds
 tests/            DSP unit test (dsp_test) and per-plugin snapshot / render tools
 release/          catalog.json (versions, series, launcher metadata) and the release guide
 tools/release     release tool (packages + signed update manifest)
-docs/             launcher plan
+docs/             launcher plan, plugin screenshots (docs/screenshots)
 ```
 
 ## Releases
