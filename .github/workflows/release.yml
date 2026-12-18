@@ -1,0 +1,127 @@
+name: Release
+
+# Push a tag like release-2026.11.23. Every plugin whose version in release/catalog.json is newer than the published
+# manifest is built, packaged and published. The signing key is only available to the publish job.
+on:
+  push:
+    tags:
+      - "release-*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  JUCE_COMMIT: d60b7a78030661574a615b586d9325ba7a7fa7dd
+
+jobs:
+  build:
+    runs-on: windows-2022
+    outputs:
+      ids: ${{ steps.plan.outputs.ids }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install release tool dependencies
+        run: python -m pip install -r tools/release/requirements.txt
+
+      - name: Work out what is due
+        id: plan
+        shell: bash
+        run: |
+          python tools/release/nf_release.py fetch --out published/manifest.json
+          python tools/release/nf_release.py plan --manifest published/manifest.json
+
+      - name: Fetch JUCE (pinned)
+        if: steps.plan.outputs.ids != ''
+        shell: bash
+        run: |
+          git init libs/JUCE
+          git -C libs/JUCE fetch --depth 1 https://github.com/juce-framework/JUCE.git "$JUCE_COMMIT"
+          git -C libs/JUCE checkout --detach FETCH_HEAD
+
+      - name: Configure
+        if: steps.plan.outputs.ids != ''
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DPLUGINS_DEPLOY_VST3=OFF
+
+      - name: Build
+        if: steps.plan.outputs.ids != ''
+        shell: bash
+        env:
+          TARGETS: ${{ steps.plan.outputs.targets }}
+        run: cmake --build build --config Release --parallel --target dsp_test $TARGETS
+
+      - name: DSP tests
+        if: steps.plan.outputs.ids != ''
+        run: build/Release/dsp_test.exe
+
+      - name: Package
+        if: steps.plan.outputs.ids != ''
+        shell: bash
+        env:
+          IDS: ${{ steps.plan.outputs.ids }}
+        run: python tools/release/nf_release.py package --out dist --ids "$IDS"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.plan.outputs.ids != ''
+        with:
+          name: packages
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: needs.build.outputs.ids != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: packages
+          path: dist
+
+      - name: Install release tool dependencies
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install -r tools/release/requirements.txt
+
+      - name: Sign the manifest
+        env:
+          NF_MANIFEST_KEY: ${{ secrets.NF_MANIFEST_KEY }}
+        run: |
+          .venv/bin/python tools/release/nf_release.py fetch --out published/manifest.json
+          .venv/bin/python tools/release/nf_release.py manifest --dist dist --previous published/manifest.json \
+            --release-tag "$TAG" --out signed/manifest.json
+          .venv/bin/python tools/release/nf_release.py verify --manifest signed/manifest.json --dist dist
+
+      - name: Publish packages
+        run: |
+          # A re-run of this job finds the release from the failed attempt and uploads the same files again.
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --latest=false --title "$TAG" \
+              --notes "Plugin packages for the n-f.pro Launcher. Changes are listed in CHANGELOG.md."
+          fi
+          gh release upload "$TAG" dist/*.zip --clobber
+
+      - name: Publish manifest
+        run: |
+          if ! gh release view catalog > /dev/null 2>&1; then
+            gh release create catalog --target "$GITHUB_SHA" --latest=false --title "Launcher catalog" \
+              --notes "Signed manifest read by the n-f.pro Launcher. Do not delete."
+          fi
+          gh release upload catalog signed/manifest.json --clobber

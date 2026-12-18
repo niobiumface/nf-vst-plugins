@@ -99,6 +99,9 @@ public:
     juce::MouseCursor getCursor() const override { return juce::MouseCursor::UpDownResizeCursor; }
     juce::String getReadout() const override { return name + " " + valueText() + (unit.isNotEmpty() ? " " + unit : ""); }
 
+    /** Changes the label and the readout name (e.g. when a control means something else in another mode). */
+    void setLabels (juce::String shortLabel, juce::String longName) { label = std::move (shortLabel); name = std::move (longName); }
+
     float getShownValue() const noexcept { return shown; }
     bool isDragging() const noexcept { return dragging; }
 

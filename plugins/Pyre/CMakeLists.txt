@@ -1,5 +1,6 @@
 juce_add_plugin(Pyre
     COMPANY_NAME "n-f.pro"
+    VERSION "${NF_VERSION_Pyre}"
     PLUGIN_MANUFACTURER_CODE Glab
     PLUGIN_CODE Pyre
     FORMATS VST3 Standalone

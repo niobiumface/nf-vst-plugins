@@ -1,5 +1,6 @@
 juce_add_plugin(CUtTA
     COMPANY_NAME "n-f.pro"
+    VERSION "${NF_VERSION_CUtTA}"
     PLUGIN_MANUFACTURER_CODE Glab
     PLUGIN_CODE Ctta
     FORMATS VST3 Standalone

@@ -13,6 +13,8 @@ public:
     juce::Rectangle<int> bounds;
     bool hovered = false;
     bool enabled = true;
+    /** Hidden widgets are neither drawn nor hit (e.g. controls on another page). */
+    bool visible = true;
 
     virtual void update (float /*dt*/) {}
     virtual void paint (Canvas&) = 0;

@@ -1,0 +1,71 @@
+# Devlog
+
+## 2026-11-23 – VMC-1: from good numbers to a release gate
+
+**Status:** VMC-1 passes our own 39-point audit and pluginval at strictness 10. It has not yet been tested in real DAWs,
+listened to on real material, or compared with hardware. Until that happens it is not "finished".
+
+VMC-1 is the first unit of the **Studio Series**: a variable-mu tube compressor on a photorealistic 3U rack panel.
+The goal of this round was simple to state and hard to prove: make it behave like a plugin people would pay for.
+
+### Audit first, features second
+
+Before adding anything, I wrote `vmc1_snapshot --audit`, a pass/fail test of the things hosts and mastering engineers
+find out the hard way. It immediately caught problems the earlier measurements had missed:
+
+| Problem | Fix |
+|---|---|
+| At 44.1 kHz the oversampling filters cut highs, even in bypass (-0.16 dB at 20 kHz) | Half-band filters are now designed per sample rate |
+| Bypass and the dry path ran through those filters | Dry is a pure delay of exactly the latency, blended at the host rate, so bypass and MIX 0 null over the whole band |
+| One NaN sample froze the meters permanently | Input is sanitised before it reaches any filter state |
+| Silence produced a tiny residual (about -250 dBFS) | The triode's rest point now uses the same tanh approximation as the signal path, so silence maps to exactly 0 |
+| The VST3 wrapper can call `setCurrentProgram` on the audio thread, where it allocated | Program changes from other threads are deferred to the message thread |
+| UI rendering could occupy every CPU core | Render workers are capped at half the cores (max. 6) |
+| A stopped splash sound could mute the next one | Trigger clears the fade state |
+
+The lesson: a good THD number says nothing about what happens at 44.1 kHz or after one broken sample.
+
+### Oversampling that follows the host
+
+The model now always runs at about 176-192 kHz: 4x up to 60 kHz, 2x up to 120 kHz, and no oversampling above that.
+The filters remain linear phase with a -140 dB stop band and an exact integer latency.
+
+| Host rate | CPU (one core, stereo) | Latency |
+|---|---|---|
+| 44.1 kHz | 3.65 % | 110 samples |
+| 48 kHz | 3.67 % | 67 samples |
+| 96 kHz | 3.57 % (was 6.7 %) | 57 samples |
+
+The worst non-harmonic component in the audible band is about -92 dB with high sines driven +20 dB.
+
+### New controls
+
+- **SC HPF:** 12 dB/oct sidechain high-pass, 25-400 Hz, so bass stops pumping the whole mix.
+- **MIX:** parallel compression, sample-aligned against the dry path. OUTPUT acts on the wet signal.
+- **STEREO:** linked, dual mono or mid/side. The M/S matrix is a rotation, so switching morphs instead of clicking.
+- **A/B:** two complete settings, saved with the session.
+- **Presets:** 25 factory programs, re-voiced with the new controls. All except INIT are level-matched to within
+  +-0.5 dB on the test loop, so louder never pretends to be better.
+
+### Validation
+
+- `vmc1_snapshot --audit`: 39 of 39 checks pass (five sample rates, block-size independence, full-band null, NaN recovery,
+  state recall, click tests for every switch, automation storm).
+- [pluginval](https://github.com/Tracktion/pluginval) 1.0.4: passes strictness 5 and 10, plus five more strictness 10 runs
+  with different seeds on the installed plugin. Its Steinberg validator step was skipped because that tool is not set up.
+
+### New project knowledge
+
+Three skills now live in `.claude/skills/`:
+
+- `dynamics-engineering`: compressor theory, ballistics, tempo-related timing, per-instrument starting points, preset design.
+- `plugin-release-qa`: the release gate, real-time and host rules, and how to report results honestly.
+- `analog-modeling`: literature map and method, separating sourced facts from estimates.
+
+### Still open
+
+1. Listening tests on real material, level-matched against a reference compressor.
+2. Real hosts: Reaper, Ableton Live, Cubase, FL Studio, Studio One, Bitwig.
+3. Steinberg's VST3 validator.
+4. Calibration: the model is inspired by the classic 436-style circuit but has not been measured against hardware.
+5. For a public release: external sidechain input, undo/redo, manual, installer, code signing.

@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "repository": "niobiumface/nf-vst-plugins",
+  "series": [
+    { "id": "dark", "name": "Dark Series", "theme": "pixel", "description": "Dark, animated pixel-art instruments and effects." },
+    { "id": "studio", "name": "Studio Series", "theme": "rack", "description": "Mastering-grade effects as photoreal 19-inch rack units." }
+  ],
+  "plugins": [
+    { "id": "cutta", "target": "CUtTA", "name": "CUtTA", "pluginCode": "Ctta", "version": "0.1.0", "series": "dark", "type": "effect", "category": "Dynamics", "tags": ["gate", "limiter", "brickwall", "lookahead"], "description": "Noise gate and lookahead brickwall limiter.", "notes": "First launcher release." },
+    { "id": "sub", "target": "Sub", "name": "Sub", "pluginCode": "Subx", "version": "0.1.0", "series": "dark", "type": "effect", "category": "Filter", "tags": ["lowpass", "filter", "resonance", "drive"], "description": "Stacked lowpass filter with resonance and drive.", "notes": "First launcher release." },
+    { "id": "irons", "target": "IronS", "name": "Iron S", "pluginCode": "IrnS", "version": "0.1.0", "series": "dark", "type": "effect", "category": "Vocal", "tags": ["de-esser", "deesser", "sibilance", "click", "lip smack"], "description": "De-esser and click remover.", "notes": "First launcher release." },
+    { "id": "pyre", "target": "Pyre", "name": "Pyre", "pluginCode": "Pyre", "version": "0.1.0", "series": "dark", "type": "effect", "category": "Saturation", "tags": ["saturator", "tube", "tape", "fuzz", "wavefolder", "distortion"], "description": "Saturator with tube, tape, fuzz and fold modes.", "notes": "First launcher release." },
+    { "id": "seance", "target": "Seance", "name": "Séance", "pluginCode": "Sean", "version": "0.1.0", "series": "dark", "type": "effect", "category": "Delay", "tags": ["tape delay", "echo", "wow", "flutter", "ping-pong"], "description": "Tape delay with wow, flutter and saturating feedback.", "notes": "First launcher release." },
+    { "id": "rot", "target": "Rot", "name": "Rot", "pluginCode": "Rotc", "version": "0.1.0", "series": "dark", "type": "effect", "category": "Distortion", "tags": ["bitcrusher", "decimator", "lo-fi", "sample rate"], "description": "Bitcrusher and decimator.", "notes": "First launcher release." },
+    { "id": "moth", "target": "Moth", "name": "Moth", "pluginCode": "Mthx", "version": "0.1.0", "series": "dark", "type": "effect", "category": "Modulation", "tags": ["chorus", "flanger", "phaser"], "description": "Chorus, flanger and phaser.", "notes": "First launcher release." },
+    { "id": "obelisk", "target": "Obelisk", "name": "Obelisk", "pluginCode": "Oblk", "version": "0.1.0", "series": "dark", "type": "instrument", "category": "Drone", "tags": ["drone", "ambient", "pad", "generator"], "description": "Evolving drone generator.", "notes": "First launcher release." },
+    { "id": "organum", "target": "Organum", "name": "Organum", "pluginCode": "Orgm", "version": "0.1.0", "series": "dark", "type": "instrument", "category": "Organ", "tags": ["organ", "drawbars", "tonewheel", "pipe organ", "rotary"], "description": "Bone organ with pipes, tonewheels, reeds and rotor.", "notes": "First launcher release." },
+    { "id": "omen", "target": "Omen", "name": "Omen", "pluginCode": "Omnx", "version": "0.1.0", "series": "dark", "type": "instrument", "category": "Transition FX", "tags": ["riser", "downlifter", "impact", "siren", "shepard", "transition"], "description": "Transition FX generator for risers, impacts and sweeps.", "notes": "First launcher release." },
+    { "id": "hydra", "target": "Hydra", "name": "Hydra", "pluginCode": "Hdra", "version": "0.1.0", "series": "dark", "type": "instrument", "category": "Synth", "tags": ["synth", "virtual analog", "poly", "unison", "fm"], "description": "Three-oscillator virtual-analog poly synth.", "notes": "First launcher release." },
+    { "id": "lich", "target": "Lich", "name": "Lich", "pluginCode": "Lich", "version": "0.1.0", "series": "dark", "type": "instrument", "category": "Synth", "tags": ["wavetable", "synth", "resynthesis", "spectral"], "description": "Wavetable synth with resynthesis.", "notes": "First launcher release." },
+    { "id": "vmc1", "target": "VMC1", "name": "VMC-1", "pluginCode": "Vmc1", "version": "0.1.0", "series": "studio", "type": "effect", "category": "Dynamics", "tags": ["compressor", "vari-mu", "tube", "mastering", "bus"], "description": "Variable-mu tube compressor.", "notes": "First launcher release." }
+  ]
+}
