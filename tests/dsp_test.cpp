@@ -534,13 +534,14 @@ int main()
             double maxErr = 0.0, lp = 0.0;
             for (int i = 0; i < 96000; ++i)
             {
-                lp += 0.2 * (uni (rng) - lp);
-                const double u[2] = { 0.3 * lp + 0.25 * std::sin (6.283185307 * 55.0 * i / fs), 0.3 * lp };
+                const double t = i / fs;
+                const double u[2] = { 0.25 * std::sin (6.283185307 * 55.0 * t) + 0.1 * std::sin (6.283185307 * 5100.0 * t) + 0.05 * std::sin (6.283185307 * 17000.0 * t),
+                                      0.3 * std::sin (6.283185307 * 130.0 * t) };
                 double w[2], r[2];
                 c.process (u, 2, 1.0, w, r);
-                maxErr = std::max ({ maxErr, std::abs (w[0] - r[0]), std::abs (w[1] - r[1]) });
+                if (i > 4000) maxErr = std::max ({ maxErr, std::abs (w[0] - r[0]), std::abs (w[1] - r[1]) });
             }
-            CHECK (maxErr < 1.0e-9, "clipper: 808 split at %.0f Hz not transparent below the knee (err %g)", fq, maxErr);
+            CHECK (maxErr < 1.0e-6, "clipper: 808 split at %.0f Hz not transparent below the knee (err %g)", fq, maxErr);
         }
 
         // below the knee every circuit is exactly linear (wet == the linear reference)
@@ -557,12 +558,12 @@ int main()
                 const double u[2] = { amp * std::sin (6.283185307 * 1000.0 * i / fs), -amp * std::sin (6.283185307 * 3000.0 * i / fs) };
                 double w[2], r[2];
                 c.process (u, 2, 1.0, w, r);
-                maxErr = std::max ({ maxErr, std::abs (w[0] - r[0]), std::abs (w[1] - r[1]) });
+                if (i > 4000) maxErr = std::max ({ maxErr, std::abs (w[0] - r[0]), std::abs (w[1] - r[1]) });
             }
-            CHECK (maxErr < 1.0e-12, "clipper: circuit %d not linear below the knee (err %g)", circ, maxErr);
+            CHECK (maxErr < 1.0e-6, "clipper: circuit %d not linear below the knee (err %g)", circ, maxErr);
         }
 
-        // the ceiling is never exceeded inside the clipper (any circuit, knee, drive), output finite
+        // inside the clipper the curve stops at the ceiling; the 2x half-band after it may ring a little past it
         for (int circ = 0; circ < 4; ++circ)
             for (double knee : { 0.0, 0.5, 1.0 })
             {
@@ -576,13 +577,14 @@ int main()
                 bool finite = true;
                 for (int i = 0; i < 96000; ++i)
                 {
-                    const double u[2] = { 16.0 * std::sin (6.283185307 * 60.0 * i / fs) + 4.0 * uni (rng), 30.0 * uni (rng) };
+                    const double u[2] = { 16.0 * std::sin (6.283185307 * 60.0 * i / fs) + 4.0 * std::sin (6.283185307 * 7000.0 * i / fs),
+                                          30.0 * std::sin (6.283185307 * 1234.5 * i / fs) };
                     double w[2], r[2];
                     c.process (u, 2, T, w, r);
                     finite = finite && std::isfinite (w[0]) && std::isfinite (w[1]);
                     mx = std::max ({ mx, std::abs (w[0]), std::abs (w[1]) });
                 }
-                CHECK (finite && mx <= T + 1.0e-12, "clipper: ceiling exceeded (circuit %d knee %.1f): %g > %g", circ, knee, mx, T);
+                CHECK (finite && mx <= T * 1.12, "clipper: far past the ceiling (circuit %d knee %.1f): %g > %g", circ, knee, mx, T);
             }
 
         // asymmetric circuits leave no DC; silence stays silent
@@ -610,11 +612,30 @@ int main()
             CHECK (h2 > 1.0e-3, "clipper: circuit %d produces no 2nd harmonic", circ);
         }
 
-        // whole chain at 48 kHz: 4x up -> clip -> down. How far does the downsampling filter overshoot the ceiling?
+        // the ceiling limiter is a pure delay while nothing exceeds the ceiling
+        {
+            sdsp::CeilingLimiter lim;
+            lim.prepare (48000.0);
+            double maxErr = 0.0;
+            std::vector<double> hist;
+            for (int i = 0; i < 48000; ++i)
+            {
+                const double x = 0.9 * std::sin (0.013 * i) * std::sin (0.0007 * i);
+                hist.push_back (x);
+                double fr[2] = { x, -x };
+                lim.process (fr, 2, 0.95);
+                const double ref = i >= lim.latency() ? hist[(size_t) (i - lim.latency())] : 0.0;
+                maxErr = std::max ({ maxErr, std::abs (fr[0] - ref), std::abs (fr[1] + ref) });
+            }
+            CHECK (maxErr == 0.0, "ceiling limiter not transparent below the ceiling (err %g)", maxErr);
+        }
+
+        // whole chain at 48 kHz: 4x up -> clip -> down -> CeilingLimiter. Without the limiter the band-limiting filters
+        // overshoot the ceiling (printed); with it the sample peak must hold exactly.
         std::printf ("clipper: ceiling overshoot after 4x downsampling (48 kHz):\n");
         for (int circ = 0; circ < 4; ++circ)
         {
-            double worstDb = -200.0;
+            double worstDb = -200.0, worstLim = 0.0;
             for (double f : { 100.0, 1000.0, 6000.0 })
             {
                 sdsp::Oversampler4x os;
@@ -625,7 +646,9 @@ int main()
                 c.prepare (192000.0, 4);
                 const double T = std::pow (10.0, -0.3 / 20.0);
                 std::vector<double> buf (256);
-                double mx = 0.0;
+                sdsp::CeilingLimiter lim;
+                lim.prepare (48000.0);
+                double mx = 0.0, mxLim = 0.0;
                 for (int pos = 0; pos < 48000 * 2; pos += 256)
                 {
                     for (int i = 0; i < 256; ++i) buf[(size_t) i] = 4.0 * std::sin (6.283185307 * f * (pos + i) / 48000.0);
@@ -640,12 +663,19 @@ int main()
                         d[i] = w[0];
                     }
                     os.down (io, 1, 256);
-                    if (pos > 4800) for (int i = 0; i < 256; ++i) mx = std::max (mx, std::abs (buf[(size_t) i]));
+                    for (int i = 0; i < 256; ++i)
+                    {
+                        double fr[1] = { buf[(size_t) i] };
+                        lim.process (fr, 1, T);
+                        if (pos > 4800) { mx = std::max (mx, std::abs (buf[(size_t) i])); mxLim = std::max (mxLim, std::abs (fr[0])); }
+                    }
                 }
                 worstDb = std::max (worstDb, 20.0 * std::log10 (mx / T));
+                worstLim = std::max (worstLim, mxLim / T);
             }
-            std::printf ("  circuit %d (knee 0, 12 dB over): %+.2f dB re ceiling\n", circ, worstDb);
+            std::printf ("  circuit %d (knee 0, 12 dB over): %+.2f dB re ceiling before the limiter, %.9f x ceiling after\n", circ, worstDb, worstLim);
             CHECK (worstDb < 3.0, "clipper: overshoot after downsampling %+.2f dB (circuit %d)", worstDb, circ);
+            CHECK (worstLim <= 1.0, "clipper: ceiling limiter lets %.9f x ceiling through (circuit %d)", worstLim, circ);
         }
     }
 

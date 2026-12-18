@@ -88,14 +88,19 @@ private:
     void pushParameters (bool snap);
 
     sdsp::Clipper clipper;
-    /** 4x linear phase, -140 dB, exact integer latency (shared/dsp/Oversampler.h). */
-    sdsp::Oversampler4x oversampling;
-    juce::AudioBuffer<double> work;
+    /** 4x linear phase, -140 dB, exact integer latency (shared/dsp/Oversampler.h); refDown only downsamples the
+        clipper's dry reference with the same filters, so MIX and DELTA line up exactly with the wet path. */
+    sdsp::Oversampler4x oversampling, refDown;
+    sdsp::CeilingLimiter limiter;                  // sample-peak ceiling after the downsampling
+    juce::AudioBuffer<double> work, refWork;
+    juce::AudioBuffer<double> refLine;             // the dry reference, delayed by the limiter's lookahead
+    int refPos = 0;
     juce::AudioBuffer<double> dryLine, dryBlock;   // bypass path: a pure delay of exactly the reported latency
     int dryPos = 0, dryLen = 0;
-    juce::SmoothedValue<double, juce::ValueSmoothingTypes::Multiplicative> driveS, ceilS, outS;
-    juce::SmoothedValue<double> mixS, deltaS;      // at the oversampled rate
-    juce::SmoothedValue<double> engagedS;          // at the host rate: 0 = pure delay (bypass, or MIX 0 without DELTA)
+    juce::SmoothedValue<double, juce::ValueSmoothingTypes::Multiplicative> driveS, ceilS;   // oversampled rate (clipper)
+    juce::SmoothedValue<double, juce::ValueSmoothingTypes::Multiplicative> driveH, ceilH, outS; // host rate
+    juce::SmoothedValue<double> mixS, deltaS;      // host rate
+    juce::SmoothedValue<double> engagedS;          // host rate: 0 = pure delay (bypass, or MIX 0 without DELTA)
     int maxBlock = 512;
 
     int currentPreset = 0;

@@ -297,7 +297,7 @@ void measure()
                      circuitName[c], nullDb (sum, in), nullBelowDb (sum, in, fs, 20000.0), 10.0 * std::log10 (dE / iE + 1e-30));
     }
 
-    std::printf ("\n== ceiling after downsampling: highest output sample re CEILING (drum loop + 808 loop, 48 kHz, 6 s) ==\n");
+    std::printf ("\n== ceiling after downsampling + ceiling limiter: highest output sample re CEILING (drum loop + 808 loop, 48 kHz, 6 s) ==\n");
     for (int c = 0; c < 4; ++c)
         for (float drive : { 6.0f, 12.0f, 24.0f })
         {
@@ -439,7 +439,24 @@ int audit()
                                   [c] (KerfProcessor& p) { set (p, params::drive, 18.0f); set (p, params::ceiling, -6.0f); set (p, params::circuit, (float) c); }, 1.0, 0.5);
         double pk = 0.0; for (double v : y) pk = std::max (pk, std::abs (v));
         const double db = 20.0 * std::log10 (pk);
-        check ((juce::String ("ceiling -6 dBFS holds (100 Hz), ") + params::circuitNames[c]).toRawUTF8(), db < -6.0 + 0.05, juce::String (db, 3) + " dBFS");
+        check ((juce::String ("ceiling -6 dBFS holds (100 Hz), ") + params::circuitNames[c]).toRawUTF8(), db <= -6.0 + 1.0e-6, juce::String (db, 4) + " dBFS");
+    }
+
+    // ceiling holds after the downsampling on real material (sample peak), every circuit, up to +24 dB drive
+    {
+        double worst = -200.0;
+        for (int c = 0; c < 4; ++c)
+            for (float drive : { 6.0f, 24.0f })
+                for (int src = 0; src < 2; ++src)
+                {
+                    auto dl = std::make_shared<DrumLoop>();
+                    auto l8 = std::make_shared<Loop808>();
+                    const auto y = runSignal (48000.0, [&] (int) { return src == 0 ? (double) dl->next() : (double) l8->next(); },
+                                              [&] (KerfProcessor& p) { set (p, params::drive, drive); set (p, params::circuit, (float) c); set (p, params::knee, 0.0f); }, 3.0, 2.5);
+                    double pk = 0.0; for (double v : y) pk = std::max (pk, std::abs (v));
+                    worst = std::max (worst, 20.0 * std::log10 (pk) + 0.3);
+                }
+        check ("ceiling holds after downsampling (loops, +24 dB)", worst <= 1.0e-6, juce::String (worst, 4) + " dB re ceiling");
     }
 
     // clicks: switch while a clipped tone plays; largest sample step vs the steady tone at either setting
@@ -608,8 +625,9 @@ int main (int argc, char** argv)
                     ++n;
                 }
             }
-            std::printf ("%2d %-20s max cut %5.1f dB   level %+5.1f dB   peak %+5.1f dBFS   modified %d\n", i + 1, p->getProgramName (i).toRawUTF8(),
-                         cut, 10.0 * std::log10 (so / si), 20.0 * std::log10 (pk), (int) p->isPresetModified());
+            const auto& f = presets::factory[i];
+            std::printf ("%2d %-20s max cut %5.1f dB   level %+5.1f dB   peak %+6.2f dBFS = %+6.2f dB re ceiling+output   modified %d\n", i + 1, p->getProgramName (i).toRawUTF8(),
+                         cut, 10.0 * std::log10 (so / si), 20.0 * std::log10 (pk), 20.0 * std::log10 (pk) - f.ceiling - f.output, (int) p->isPresetModified());
         }
         KerfProcessor p;
         p.setCurrentProgram (5);

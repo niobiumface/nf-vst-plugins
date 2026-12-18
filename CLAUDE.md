@@ -70,25 +70,29 @@ pixel splash; same processor wiring (`splashSound`, `splashPending`), the editor
   ballistics, warm-up), red jewel pilot lamp, chrome bat toggles, BAL screwdriver trim, rack ears with screws.
   `vmc1_snapshot` has `--audit` (release gate), `--measure`, `--presets`, `--wav`, `--splash` (frames + splash.wav), `--knobcost`, `--fonts`.
 - **KERF K-808** (`plugins/Kerf`, target `Kerf`, product name "KERF K-808", plugin code `Kerf`) – soft clipper
-  (`shared/dsp/Clipper.h`, double, at the oversampled rate): INPUT DRIVE -12..+24 dB -> 808 SPLIT (complementary LR4:
+  (`shared/dsp/Clipper.h`, double): INPUT DRIVE -12..+24 dB -> 808 SPLIT (complementary LR4:
   lo = two Butterworth TPT SVF lowpasses 40-200 Hz, hi = u - lo, so the bands sum to the input sample-exactly; the low
-  band gets its own hard-knee clip at ceiling / LOW DRIVE, level-neutral below it; the switch crossfades) -> 6-tap
-  pre-emphasis FIR (compensates the ADAA's 2-tap average, -0.01 dB at 20 kHz) -> CLIP: CIRCUIT DIODE (symmetric, linear
-  to the knee, tanh above) / TAPE (soft, slightly asymmetric knees) / TUBE (asymmetric knees, even harmonics) / HARD
-  (clamp with quadratic knee), KNEE 0-100 %, every curve |f| <= 1 with a closed-form antiderivative -> first-order ADAA
-  -> DC blocker on the clipper's residual only (nothing below the knee is filtered) -> clamp at CEILING -12..0 dBFS ->
-  OUTPUT +-12 dB + AUTO GAIN (output follows -drive) -> MIX (in the oversampled domain against the identically filtered
-  linear reference) -> DELTA (what the clipper removed, at input level; wet / drive + delta = input). Circuit changes
-  crossfade 20 ms, knee / freq / low drive are smoothed at control rate (16 samples). Bypass and MIX 0 (DELTA off) are a
-  pure delay at the host rate. Latency = oversampler + 1 host sample at 4x (68 samples at 48 kHz, 111 at 44.1 kHz).
-  16 factory programs (`Presets.h`, not level-matched: clippers get louder; `--presets` prints cut + level), user
-  presets `.kerf` in Documents/n-f.pro/KERF K-808 Presets, A/B in the program menu.
+  band gets its own hard-knee clip at ceiling / LOW DRIVE, level-neutral below it; the switch crossfades) -> one more
+  Kaiser half-band 2x stage (`Oversampler4x::HalfBand`, the curve runs at 8x the host rate) -> 6-tap pre-emphasis FIR
+  (compensates the ADAA's 2-tap average) -> CLIP: CIRCUIT DIODE (symmetric, linear to the knee, tanh above) / TAPE
+  (soft, slightly asymmetric knees) / TUBE (asymmetric knees, even harmonics) / HARD (clamp with quadratic knee), KNEE
+  0-100 %, every curve |f| <= 1 with a closed-form antiderivative -> first-order ADAA -> DC blocker on the clipper's
+  residual only (nothing below the knee is filtered) -> clamp at CEILING -12..0 dBFS -> 2x down -> 4x down ->
+  `sdsp::CeilingLimiter` at the host rate (0.5 ms lookahead, 10 ms release, then clamp: the sample peak never passes the
+  ceiling; a pure delay while nothing exceeds it) -> OUTPUT +-12 dB + AUTO GAIN (output follows -drive) -> MIX (host
+  rate, against the dry reference downsampled with the same filters, `refDown`) -> DELTA (what clipper + ceiling
+  removed, at input level; wet / drive + delta = input). Circuit changes crossfade 20 ms, knee / freq / low drive are
+  smoothed at control rate. Bypass and MIX 0 (DELTA off) are a pure delay at the host rate. Latency 97 samples at
+  48 kHz, 138 at 44.1, 116 at 96, 117 at 192 kHz. CEILING sits before OUTPUT and MIX: peak <= ceiling + output at MIX 100,
+  a parallel MIX can pass it (PARALLEL SMASH +0.5 dB).
+  16 factory programs (`Presets.h`, not level-matched: clippers get louder; `--presets` prints cut, level and peak re
+  ceiling + output), user presets `.kerf` in Documents/n-f.pro/KERF K-808 Presets, A/B in the program menu.
   Measured (`kerf_snapshot --measure`, 48 kHz): alias floor, 10 kHz sine 6 dB into the ceiling: worst component
-  -72.6 (HARD, knee 0) .. -97.8 dB (soft knees); at +20 dB drive -66.5 (HARD) .. -84.4 dB (TAPE) - below the -90 dB
-  Studio bar for hard drive at 10 kHz (8x or ADAA2 would be the next step); bypass / MIX 0 null -300 dB; linear path
-  -0.0096 dB at 20 kHz; split on vs off below the knee bit-identical; wet/drive + delta vs input -90 dB below 20 kHz;
-  the 4x downsampling filter overshoots the ceiling by up to +0.6..+1.0 dB at +6 dB drive and +2.7 dB at +24 dB on
-  drum / 808 loops (Gibbs, documented, no host-rate safety clip yet); CPU 1.9 % (split off) / 2.2 % (split on) of one core at 48 kHz.
+  -91.4 dB (HARD, knee 0), every other circuit / knee at the measurement floor (-97.8 dB, the window skirt of the
+  fundamental); at +20 dB drive DIODE / TAPE -97.8, TUBE -95.4, HARD -84.2 dB (below the -90 dB bar: 16x or ADAA2 would be next);
+  bypass / MIX 0 null -300 dB; linear path -0.0002 dB at 20 kHz; wet/drive + delta vs input -152 dB below 20 kHz;
+  sample peak <= ceiling on drum / 808 loops up to +24 dB drive, all circuits; CPU 3.9 % (split off) / 4.1 % (split
+  on) of one core at 48 kHz stereo.
   UI (1U, 1280x118, resizable 60-200 %): burnt-ochre powder coat, sections INPUT / CLIP / 808 / OUTPUT / METER, pointer
   knobs, detented CIRCUIT switch, bat toggles SPLIT / AUTO / POWER, DELTA push button with amber jewel lamp, amber VFD
   program display, backlit needle meter (click = dB CUT / OUTPUT dBFS), 8-LED cut chain (bottom LED = every clip).

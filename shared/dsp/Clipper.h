@@ -2,22 +2,29 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <vector>
+#include "Oversampler.h"
 
-/** KERF K-808 soft clipper core (double, JUCE-free). Runs at the oversampled rate, one stereo frame per call.
+/** KERF K-808 soft clipper core (double, JUCE-free). process() takes one stereo frame at the oversampled rate
+    (176-192 kHz); the curve itself runs another 2x higher (352-384 kHz, one more Kaiser half-band stage), so the
+    clipper works at 8x the host rate.
 
     Signal path per channel (u = input after INPUT DRIVE):
       808 SPLIT  lo = LR4 lowpass(u) (two Butterworth TPT SVFs), hi = u - lo  (complementary: hi + lo == u, sample-exact)
                  lo' = (T / ld) * hardKnee(lo * ld / T)   the low band's own, harder clip, level-neutral below it
                  s   = u + split * (lo' - lo)             (split crossfades 0..1, so the switch never clicks)
+      2x UP      half-band, passband to 0.25 x the oversampled rate, -140 dB
       PRE-EMPH   p = P(s), 6-tap linear-phase FIR that pre-compensates the ADAA's 2-tap average:
-                 |P * A| = 1 - (1 - cos^2(w/2))^3  (-0.016 dB at 20 kHz with 44.1 kHz x 4, -0.01 dB at 48 kHz x 4)
+                 |P * A| = 1 - (1 - cos^2(w/2))^3  (-0.0002 dB at 20 kHz at the clip rate)
       CLIP       y = T * ADAA1[f](p / T)   f = CIRCUIT curve shaped by KNEE, |f| <= 1, slope 1 at 0
                  first-order antiderivative anti-aliasing for every curve (closed-form antiderivatives)
       DC         wet = lin + HPF5Hz(y - lin), lin = A(p) = the linear part of y. Only the clipper's residual is
                  high-passed: asymmetric curves leave no DC, and nothing below the knee is touched (no LF phase shift).
-      CEILING    wet = clamp(wet, -T, T)  (only catches the residual's DC shift; the curves already stop at T)
-    ref = A(P(u)) is the linear reference with exactly the same filtering and delay: the dry path for MIX / DELTA.
-    Total linear delay: 3 oversampled samples + padding to a whole host sample (latencyOs()). */
+      CEILING    wet = clamp(wet, -T, T)
+      2x DOWN    the same half-band
+    ref = u delayed by exactly the wet path's linear delay (latencyOs(), padded to whole host samples): the dry path
+    for MIX / DELTA. The band-limiting filters after the clip can ring past the ceiling; CeilingLimiter (below) runs
+    after the final downsampling at the host rate and makes the sample peak hold. */
 namespace sdsp
 {
 namespace clipcurve
@@ -82,6 +89,7 @@ struct Shape
 };
 } // namespace clipcurve
 
+
 class Clipper
 {
 public:
@@ -102,15 +110,21 @@ public:
         return s;
     }
 
-    /** osRate = the oversampled rate, factor = oversampling factor (the linear delay is padded to whole host samples). */
+    /** osRate = the oversampled rate, factor = oversampling factor (the delay is padded to whole host samples).
+        Allocates (half-band filter), call off the audio thread. */
     void prepare (double osRate, int factor)
     {
         fs = osRate;
-        pad = (factor - (3 % factor)) % factor;
-        xfStep = 1.0 / (0.02 * fs);
+        clipFs = 2.0 * osRate;
+        hb.design (sdsp::Oversampler4x::tapsFor (0.25 * osRate, clipFs));
+        // clip-rate path: FIR 2.5 + ADAA 0.5 + 1 pad = 4 samples (2 at the oversampled rate); half-band round trip = centre()
+        const int core = 2 + hb.centre();
+        osPad = (factor - core % factor) % factor;
+        delayOs = core + osPad;
+        xfStep = 1.0 / (0.02 * clipFs);
         ctlCoef = std::exp (-1.0 / (0.02 * fs / (double) ctlRate));
         splitCoef = std::exp (-1.0 / (0.02 * fs));
-        hpG = std::tan (3.14159265358979 * 5.0 / fs);
+        hpG = std::tan (3.14159265358979 * 5.0 / clipFs);
         hpG = hpG / (1.0 + hpG);
         kneeCur = kneeTarget;
         freqCur = freqTarget;
@@ -120,28 +134,42 @@ public:
         prev = cur;
         xf = 1.0;
         updateSvf();
+        for (auto& c : ch) { c.refLine.assign ((size_t) delayOs + 1, 0.0); c.padLine.assign ((size_t) osPad + 1, 0.0); }
         reset();
     }
 
-    void reset() noexcept
+    void reset()
     {
-        for (auto& c : ch) c = Channel();
+        for (int i = 0; i < 2; ++i)
+        {
+            auto& c = ch[(size_t) i];
+            c.hs.fill (0.0);
+            c.pPrev = c.hpZ = 0.0;
+            c.z.fill (0.0);
+            c.svfActive = false;
+            c.corePad = 0.0;
+            std::fill (c.refLine.begin(), c.refLine.end(), 0.0);
+            std::fill (c.padLine.begin(), c.padLine.end(), 0.0);
+            c.refPos = c.padPos = 0;
+            c.cacheValid = { false, false };
+            hb.reset (i);
+        }
         ctlCount = 0;
     }
 
-    /** Linear delay of wet / ref in oversampled samples (a multiple of the factor). */
-    int latencyOs() const noexcept { return 3 + pad; }
+    /** Delay of wet / ref in oversampled samples (a multiple of the factor). */
+    int latencyOs() const noexcept { return delayOs; }
 
     void setCircuit (int c) noexcept
     {
         c = std::clamp (c, 0, numCircuits - 1);
         if (c == circuit) return;
         // crossfade from whatever is audible now to the new curve
-        prev = xf < 1.0 ? mixedFrom() : cur;
+        prev = xf < 0.5 ? prev : cur;
         circuit = c;
         cur = shapeFor (circuit, kneeCur);
         xf = 0.0;
-        for (auto& s : ch) { s.cacheValid[1] = s.cacheValid[0]; s.cacheG[1] = s.cacheG[0]; s.cacheT[1] = s.cacheT[0]; s.cacheValid[0] = false; }
+        for (auto& s : ch) { s.cacheValid[1] = s.cacheValid[0]; s.cacheG[1] = s.cacheG[0]; s.cacheT[1] = s.cacheT[0]; s.cacheQ[1] = s.cacheQ[0]; s.cacheValid[0] = false; }
     }
     void setKnee (double k01) noexcept { kneeTarget = std::clamp (k01, 0.0, 1.0); }
     void setSplit (bool on, double freqHz, double lowDriveGain) noexcept
@@ -152,7 +180,7 @@ public:
     }
     int getCircuit() const noexcept { return circuit; }
 
-    /** u: driven input (numCh <= 2), T: ceiling (linear, > 0). Writes wet (clipped) and ref (linear reference). */
+    /** u: driven input (numCh <= 2), T: ceiling (linear, > 0). Writes wet (clipped) and ref (u, delayed alike). */
     void process (const double* u, int numCh, double T, double* wet, double* ref) noexcept
     {
         if (++ctlCount >= ctlRate)
@@ -162,8 +190,10 @@ public:
         }
         splitCur = splitTarget + splitCoef * (splitCur - splitTarget);
         if (std::abs (splitCur - splitTarget) < 1.0e-9) splitCur = splitTarget;
+
         const bool fading = xf < 1.0;
-        if (fading) xf = std::min (1.0, xf + xfStep);
+        const double xf0 = xf;
+        if (fading) xf = std::min (1.0, xf + 2.0 * xfStep);
 
         for (int c = 0; c < numCh; ++c)
         {
@@ -180,52 +210,33 @@ public:
                 const double ql = lo / t;
                 const double clipped = t * (ql >= 0.0 ? clipcurve::hardF (ql, lowKnee) : -clipcurve::hardF (-ql, lowKnee));
                 sIn = x + splitCur * (clipped - lo);
-                if (! s.svfActive) { s.z.fill (0.0); }
+                if (! s.svfActive) s.z.fill (0.0);
             }
 
-            // ---- pre-emphasis FIR on the clipper input and on the reference
-            const double p = fir (s.hs, sIn);
-            const double q = fir (s.hu, x);
-            const double lin = 0.5 * (p + s.pPrev);
-            const double r = 0.5 * (q + s.qPrev);
+            // ---- reference: pure delay
+            const size_t rl = s.refLine.size();
+            s.refLine[(size_t) s.refPos] = x;
+            s.refPos = (s.refPos + 1) % (int) rl;
+            ref[c] = s.refLine[(size_t) s.refPos];   // delayOs samples back
 
-            // ---- clip (ADAA1)
-            const double invT = 1.0 / T;
-            const double q1 = p * invT, q0 = s.pPrev * invT;
-            double y = adaa (cur, q1, q0, T, s, 0);
-            if (fading || xf < 1.0)
-            {
-                const double yo = adaa (prev, q1, q0, T, s, 1);
-                y = yo + xf * (y - yo);
-            }
-            y *= T;
-            s.pPrev = p;
-            s.qPrev = q;
-
-            // ---- DC: high-pass only the clipper's residual
-            const double res = y - lin;
-            const double v = (res - s.hpZ) * hpG;
-            const double lp = v + s.hpZ;
-            s.hpZ = lp + v;
-            double w = lin + (res - lp);
-            w = std::clamp (w, -T, T);
+            // ---- clip at 2x the oversampled rate
+            double a, b;
+            hb.up (c, sIn, a, b);
+            a = core (s, a, T, xf0 + xfStep, fading);
+            b = core (s, b, T, xf, fading);
+            double w = hb.down (c, a, b);
 
             // ---- pad to whole host samples
-            if (pad > 0)
+            if (osPad > 0)
             {
-                const int rd = (s.dpos + 4 - pad) & 3;
-                const double dw = s.dW[(size_t) rd], dr = s.dR[(size_t) rd];
-                s.dW[(size_t) s.dpos] = w;
-                s.dR[(size_t) s.dpos] = r;
-                s.dpos = (s.dpos + 1) & 3;
-                w = dw;
-                ref[c] = dr;
+                const size_t pl = s.padLine.size();
+                s.padLine[(size_t) s.padPos] = w;
+                s.padPos = (s.padPos + 1) % (int) pl;
+                w = s.padLine[(size_t) s.padPos];
             }
-            else
-                ref[c] = r;
             wet[c] = w;
         }
-        if (! fading && xf >= 1.0) prev = cur;
+        if (! fading) prev = cur;
     }
 
     /** The FIR (exposed for tests). */
@@ -233,20 +244,45 @@ public:
 
 private:
     static constexpr int ctlRate = 16;
-    static constexpr double lowKnee = 0.08;   // the 808 band's clip: hard, small quadratic knee (C1, no ADAA needed at 4x)
+    static constexpr double lowKnee = 0.08;   // the 808 band's clip: hard, small quadratic knee (C1)
 
     struct Channel
     {
-        std::array<double, 6> hs {}, hu {};
-        double pPrev = 0.0, qPrev = 0.0, hpZ = 0.0;
+        std::array<double, 6> hs {};
+        double pPrev = 0.0, hpZ = 0.0, corePad = 0.0;
         std::array<double, 4> z {};          // two SVFs x two states
         bool svfActive = false;
-        std::array<double, 4> dW {}, dR {};
-        int dpos = 0;
+        std::vector<double> refLine, padLine;
+        int refPos = 0, padPos = 0;
         std::array<double, 2> cacheG {}, cacheT {}, cacheQ {};
         std::array<bool, 2> cacheValid { false, false };
     };
 
+    /** One clip-rate sample: FIR, ADAA clip (crossfaded while the circuit changes), residual DC blocker, clamp, 1-sample pad. */
+    double core (Channel& s, double in, double T, double fade, bool fading) noexcept
+    {
+        const double p = fir (s.hs, in);
+        const double lin = 0.5 * (p + s.pPrev);
+        const double invT = 1.0 / T;
+        const double q1 = p * invT, q0 = s.pPrev * invT;
+        double y = adaa (cur, q1, q0, T, s, 0);
+        if (fading)
+        {
+            const double yo = adaa (prev, q1, q0, T, s, 1);
+            y = yo + std::min (1.0, fade) * (y - yo);
+        }
+        y *= T;
+        s.pPrev = p;
+
+        const double res = y - lin;
+        const double v = (res - s.hpZ) * hpG;
+        const double lp = v + s.hpZ;
+        s.hpZ = lp + v;
+        const double w = std::clamp (lin + (res - lp), -T, T);
+        const double out = s.corePad;
+        s.corePad = w;
+        return out;
+    }
 
     static double fir (std::array<double, 6>& h, double x) noexcept
     {
@@ -260,15 +296,13 @@ private:
     {
         const auto i = (size_t) slot;
         const double g1 = sh.G (q1);
-        const bool hit = s.cacheValid[i] && s.cacheT[i] == T && s.cacheQ[i] == q0 && (slot == 0 ? ! shapeMoved : ! prevMoved);
+        const bool hit = s.cacheValid[i] && s.cacheT[i] == T && s.cacheQ[i] == q0 && (slot == 0 ? ! shapeMoved : true);
         const double g0 = hit ? s.cacheG[i] : sh.G (q0);
         s.cacheG[i] = g1; s.cacheT[i] = T; s.cacheQ[i] = q1; s.cacheValid[i] = true;
         const double d = q1 - q0;
         if (std::abs (d) > 1.0e-7) return (g1 - g0) / d;
         return sh.f (0.5 * (q0 + q1));
     }
-
-    clipcurve::Shape mixedFrom() const noexcept { return xf < 0.5 ? prev : cur; }
 
     double svf (double& ic1, double& ic2, double x) const noexcept
     {
@@ -290,7 +324,7 @@ private:
 
     void control() noexcept
     {
-        shapeMoved = prevMoved = false;
+        shapeMoved = false;
         if (kneeCur != kneeTarget)
         {
             kneeCur = kneeTarget + ctlCoef * (kneeCur - kneeTarget);
@@ -311,18 +345,102 @@ private:
         }
     }
 
-    double fs = 192000.0;
-    int pad = 1;
+    double fs = 192000.0, clipFs = 384000.0;
+    int osPad = 0, delayOs = 4;
+    sdsp::Oversampler4x::HalfBand hb;
     std::array<Channel, 2> ch;
     int circuit = diode;
     clipcurve::Shape cur = shapeFor (diode, 0.5), prev = cur;
     double xf = 1.0, xfStep = 0.0003;
-    bool shapeMoved = false, prevMoved = false;
+    bool shapeMoved = false;
     double kneeTarget = 0.5, kneeCur = 0.5;
     double freqTarget = 100.0, freqCur = 100.0, ldTarget = 1.0, ldCur = 1.0;
     double splitTarget = 0.0, splitCur = 0.0, splitCoef = 0.999;
     double ctlCoef = 0.9, hpG = 0.0;
     double a1 = 1.0, a2 = 0.0, a3 = 0.0;
     int ctlCount = 0;
+};
+
+/** Sample-peak ceiling after the final downsampling (host rate, stereo-linked, double): a short lookahead limiter
+    (min-hold over the lookahead + moving-average attack ramp, one-pole release) followed by a clamp. The band-limited
+    clipper output only rings a little past the ceiling, so it rarely does more than shave those ripples.
+    Gain is exactly 1 when nothing exceeds the ceiling. Allocates in prepare(). */
+class CeilingLimiter
+{
+public:
+    void prepare (double sampleRate, double lookaheadMs = 0.5, double releaseMs = 10.0)
+    {
+        L = std::max (4, (int) std::lround (lookaheadMs * 0.001 * sampleRate));
+        size = L + 1;
+        for (auto& d : delay) d.assign ((size_t) size, 0.0);
+        dqVal.assign ((size_t) size + 1, 1.0);
+        dqIdx.assign ((size_t) size + 1, 0);
+        avgRing.assign ((size_t) L, 1.0);
+        rel = std::exp (-1.0 / (releaseMs * 0.001 * sampleRate));
+        reset();
+    }
+
+    void reset()
+    {
+        for (auto& d : delay) std::fill (d.begin(), d.end(), 0.0);
+        std::fill (avgRing.begin(), avgRing.end(), 1.0);
+        writePos = avgPos = 0;
+        avgSum = (double) L;
+        head = tail = counter = 0;
+        smooth = gain = 1.0;
+    }
+
+    int latency() const noexcept { return L; }
+    double currentGain() const noexcept { return gain; }
+
+    /** Processes one frame in place (delayed by latency()), |out| <= T. */
+    void process (double* frame, int numCh, double T) noexcept
+    {
+        double peak = 0.0;
+        for (int c = 0; c < numCh; ++c) peak = std::max (peak, std::abs (frame[c]));
+        const double req = peak > T ? T / peak : 1.0;
+
+        const long long n = counter++;
+        const long long cap = (long long) dqVal.size();
+        while (tail > head && dqVal[(size_t) ((tail - 1) % cap)] >= req) --tail;
+        dqVal[(size_t) (tail % cap)] = req;
+        dqIdx[(size_t) (tail % cap)] = n;
+        ++tail;
+        while (dqIdx[(size_t) (head % cap)] <= n - size) ++head;
+        const double m = dqVal[(size_t) (head % cap)];
+
+        smooth = m < smooth ? m : m + rel * (smooth - m);
+        if (smooth > 1.0 - 1.0e-9) smooth = 1.0;
+
+        avgSum += smooth - avgRing[(size_t) avgPos];
+        avgRing[(size_t) avgPos] = smooth;
+        if (++avgPos == L)
+        {
+            avgPos = 0;
+            avgSum = 0.0;                                  // re-sum once per lap: no rounding drift
+            for (double v : avgRing) avgSum += v;
+        }
+        gain = std::min (1.0, avgSum / (double) L);
+        if (gain > 1.0 - 1.0e-12) gain = 1.0;
+
+        const int readPos = (writePos + 1) % size;
+        for (int c = 0; c < numCh; ++c)
+        {
+            auto& d = delay[(size_t) c];
+            d[(size_t) writePos] = frame[c];
+            const double y = d[(size_t) readPos];
+            frame[c] = gain == 1.0 ? std::clamp (y, -T, T) : std::clamp (y * gain, -T, T);
+        }
+        writePos = readPos;
+    }
+
+private:
+    int L = 24, size = 25;
+    std::array<std::vector<double>, 2> delay;
+    std::vector<double> dqVal, avgRing;
+    std::vector<long long> dqIdx;
+    long long head = 0, tail = 0, counter = 0;
+    int writePos = 0, avgPos = 0;
+    double avgSum = 0.0, rel = 0.99, smooth = 1.0, gain = 1.0;
 };
 } // namespace sdsp

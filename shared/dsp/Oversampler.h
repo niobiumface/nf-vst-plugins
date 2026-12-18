@@ -122,7 +122,7 @@ public:
         }
     }
 
-private:
+public: // the half-band stage is also used on its own (shared/dsp/Clipper.h)
     /** Kaiser length estimate for a half-band with passband edge fp at rate fsHigh -> k (N = 4k + 3). */
     static int tapsFor (double fp, double fsHigh) noexcept
     {
@@ -222,6 +222,7 @@ private:
         }
     };
 
+private:
     HalfBand s1, s2;
     std::array<std::vector<double>, 2> mid, high;
     std::array<std::array<double, 4>, 2> padLine {};

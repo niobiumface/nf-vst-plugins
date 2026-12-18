@@ -53,6 +53,8 @@ void KerfProcessor::pushParameters (bool snap)
     auto to = [snap] (auto& s, double v) { if (snap) s.setCurrentAndTargetValue (v); else s.setTargetValue (v); };
     to (driveS, drv);
     to (ceilS, ceil);
+    to (driveH, drv);
+    to (ceilH, ceil);
     to (outS, out);
     to (mixS, mix);
     to (deltaS, delta ? 1.0 : 0.0);
@@ -63,25 +65,34 @@ void KerfProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 {
     maxBlock = juce::jmax (1, samplesPerBlock);
     oversampling.prepare (sampleRate, maxBlock);
+    refDown.prepare (sampleRate, maxBlock);
     const int factor = oversampling.factor();
     const double osRate = sampleRate * (double) factor;
 
+    pushParameters (true);
+    clipper.prepare (osRate, factor);
+    limiter.prepare (sampleRate);
+
     work.setSize (2, maxBlock);
+    refWork.setSize (2, maxBlock);
     dryBlock.setSize (2, maxBlock);
-    // wet path = oversampler + the clipper's linear delay (padded to whole host samples); the bypass path is a pure delay
-    dryLen = oversampling.latency() + (3 + (factor - 3 % factor) % factor) / factor;
+    refLine.setSize (2, limiter.latency());
+    refLine.clear();
+    refPos = 0;
+    // wet path = oversampler + the clipper's delay (whole host samples) + the ceiling limiter's lookahead;
+    // the bypass path is a pure delay of exactly that
+    dryLen = oversampling.latency() + clipper.latencyOs() / factor + limiter.latency();
     dryLine.setSize (2, juce::jmax (1, dryLen));
     dryLine.clear();
     dryPos = 0;
     setLatencySamples (dryLen); // exact integer, constant (also in bypass)
 
-    for (auto* s : { &driveS, &ceilS, &outS }) s->reset (osRate, 0.03);
-    mixS.reset (osRate, 0.03);
-    deltaS.reset (osRate, 0.02);
+    for (auto* s : { &driveS, &ceilS }) s->reset (osRate, 0.03);
+    for (auto* s : { &driveH, &ceilH, &outS }) s->reset (sampleRate, 0.03);
+    mixS.reset (sampleRate, 0.03);
+    deltaS.reset (sampleRate, 0.02);
     engagedS.reset (sampleRate, 0.02);
     pushParameters (true);
-    clipper.prepare (osRate, factor);
-    jassert (dryLen == oversampling.latency() + clipper.latencyOs() / factor);
     splashSound.prepare (sampleRate);
 }
 
@@ -89,6 +100,10 @@ void KerfProcessor::reset()
 {
     clipper.reset();
     oversampling.reset();
+    refDown.reset();
+    limiter.reset();
+    refLine.clear();
+    refPos = 0;
     dryLine.clear();
     dryPos = 0;
 }
@@ -111,6 +126,7 @@ void KerfProcessor::process (juce::AudioBuffer<S>& buffer)
     const bool bypassed = pBypass->load() > 0.5f;
 
     const int factor = oversampling.factor();
+    const int L = refLine.getNumSamples();
     double outMs = 0.0, cutDb = 0.0;
     for (int pos = 0; pos < numSamples; pos += maxBlock)
     {
@@ -135,15 +151,17 @@ void KerfProcessor::process (juce::AudioBuffer<S>& buffer)
         }
         dryPos = nextDry;
 
+        // ---- oversampled: drive -> clipper (which runs another 2x higher inside)
         double* io[2] = { work.getWritePointer (0), work.getWritePointer (1) };
+        double* rio[2] = { refWork.getWritePointer (0), refWork.getWritePointer (1) };
         oversampling.up (io, numCh, n);
         const int upN = n * factor;
         double* buf[2] = { oversampling.data (0), oversampling.data (numCh > 1 ? 1 : 0) };
+        double* rbuf[2] = { refDown.data (0), refDown.data (numCh > 1 ? 1 : 0) };
         double maxRef = 0.0, maxWet = 0.0;
         for (int i = 0; i < upN; ++i)
         {
-            const double drv = driveS.getNextValue(), T = ceilS.getNextValue(), og = outS.getNextValue();
-            const double m = mixS.getNextValue(), d = deltaS.getNextValue();
+            const double drv = driveS.getNextValue(), T = ceilS.getNextValue();
             double u[2], wet[2], ref[2];
             for (int c = 0; c < numCh; ++c) u[c] = buf[c][i] * drv;
             clipper.process (u, numCh, T, wet, ref);
@@ -152,31 +170,37 @@ void KerfProcessor::process (juce::AudioBuffer<S>& buffer)
             {
                 maxRef = std::max (maxRef, std::abs (ref[c]));
                 maxWet = std::max (maxWet, std::abs (wet[c]));
-                const double dryIn = ref[c] * inv;                      // the input with the wet path's exact filtering
-                const double mixed = dryIn + m * (wet[c] * og - dryIn);
-                const double removed = (ref[c] - wet[c]) * inv;         // DELTA: what the clipper took, at input level
-                buf[c][i] = mixed + d * (removed - mixed);
+                buf[c][i] = wet[c];
+                rbuf[c][i] = ref[c] * inv;   // dry at input level, same delay
             }
         }
         if (maxRef > 1.0e-7 && maxWet > 0.0)
             cutDb = std::max (cutDb, 20.0 * std::log10 (maxRef / maxWet));
         oversampling.down (io, numCh, n);
+        refDown.down (rio, numCh, n);
 
-        // bypass / MIX 0 at the host rate against the pure delay: bit-transparent up to Nyquist
-        for (int c = 0; c < numCh; ++c)
+        // ---- host rate: ceiling limiter -> OUTPUT -> MIX / DELTA -> bypass against the pure delay
+        S* out[2] = { buffer.getWritePointer (0, pos), numCh > 1 ? buffer.getWritePointer (1, pos) : nullptr };
+        for (int i = 0; i < n; ++i)
         {
-            const double* w = work.getReadPointer (c);
-            const double* dry = dryBlock.getReadPointer (c);
-            S* out = buffer.getWritePointer (c, pos);
-            auto e = engagedS; // every channel runs the same ramp
-            for (int i = 0; i < n; ++i)
+            const double T = ceilH.getNextValue(), og = outS.getNextValue(), m = mixS.getNextValue();
+            const double d = deltaS.getNextValue(), inv = 1.0 / driveH.getNextValue(), e = engagedS.getNextValue();
+            double w[2] = { io[0][i], numCh > 1 ? io[1][i] : 0.0 };
+            limiter.process (w, numCh, T);
+            for (int c = 0; c < numCh; ++c)
             {
-                const double g = e.getNextValue();
-                const double a = g <= 0.0 ? dry[i] : dry[i] + g * (w[i] - dry[i]);
-                out[i] = (S) a;
+                double* rl = refLine.getWritePointer (c);
+                const double dryIn = rl[refPos];
+                rl[refPos] = rio[c][i];
+                const double mixed = dryIn + m * (w[c] * og - dryIn);
+                const double removed = dryIn - w[c] * inv;       // DELTA: what clipper + ceiling took, at input level
+                const double o = mixed + d * (removed - mixed);
+                const double pure = dryBlock.getReadPointer (c)[i];
+                const double a = e <= 0.0 ? pure : pure + e * (o - pure);
+                out[c][i] = (S) a;
                 outMs += a * a;
             }
-            if (c == numCh - 1) engagedS = e;
+            if (++refPos == L) refPos = 0;
         }
     }
 

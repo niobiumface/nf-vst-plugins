@@ -14,6 +14,8 @@ All notable changes to the n-f.pro plugins are listed here, newest first. The fo
 - 1U photoreal rack faceplate with needle meter (dB cut / output) and LED clip chain, 16 factory programs, user presets, A/B.
 - `shared/dsp/Clipper.h`, `tests/kerf_snapshot.cpp`, clipper tests in `tests/dsp_test.cpp`.
 - `sui::MeterBezel::hoodScale` for smaller meters.
+- Clipper curve at 8x the host rate (extra half-band stage) and a host-rate ceiling limiter after the downsampling:
+  the sample peak holds the ceiling, alias floor <= -90 dB at 6 dB into the ceiling for every circuit.
 
 ## 2026-11-23
 
