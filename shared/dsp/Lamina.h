@@ -250,16 +250,25 @@ private:
         ModalBank::Pos d { 0.37, 0.43 }, l { 0.71, 0.29 }, r { 0.83, 0.68 };
     };
 
+    static double safeWet (double v) noexcept { return v == v ? std::clamp (v, -4.0, 4.0) : 0.0; }
+
     // ---- driver curve: f(x) = (tanh(k(x + c)) - tanh(kc)) / (k (1 - tanh^2(kc))), slope 1 at 0
     double curveF (double x) const noexcept { return (lamina::logCosh (kDrv * (x + cDrv)) / kDrv - x * tc) * invS; }
     double curveF1 (double x) const noexcept { return (std::tanh (kDrv * (x + cDrv)) - tc) * invS; }
 
     void setDriveCurve (double drive) noexcept
     {
+        if (drive == drvSet) return;
+        drvSet = drive;
         kDrv = 0.2 + 7.8 * drive * drive;
         cDrv = 0.12 * drive;
         tc = std::tanh (kDrv * cDrv);
         invS = 1.0 / (kDrv * (1.0 - tc * tc));
+        // f stays inside [-(1 + tc), 1 - tc] / (k (1 - tc^2)); the ADAA quotient is a mean of f, so it must too
+        fLo = -(1.0 + tc) * invS;
+        fHi = (1.0 - tc) * invS;
+        // the stored antiderivative belongs to the old curve: (F_new(x1) - F_old(x0)) / dx would be a huge spike
+        F0 = curveF (x0);
     }
 
     void applySettings (const LaminaSettings& s, bool snap) noexcept
@@ -357,7 +366,7 @@ private:
                 const double x1 = h[i];
                 const double F1 = curveF (x1);
                 const double dx = x1 - x0;
-                h[i] = std::abs (dx) > 1e-9 ? (F1 - F0) / dx : curveF1 (0.5 * (x0 + x1));
+                h[i] = std::clamp (std::abs (dx) > 1e-9 ? (F1 - F0) / dx : curveF1 (0.5 * (x0 + x1)), fLo, fHi);
                 x0 = x1;
                 F0 = F1;
             }
@@ -491,8 +500,9 @@ private:
                 bmLo2.process (bmLo1.process (side, h1), h2); // keep the filter state warm (no click on switch)
             }
             side *= s.width;
-            l = mid + side;
-            r = mid - side;
+            // last-resort hearing / speaker protection: a plate never legitimately returns more than +12 dBFS wet
+            l = safeWet (mid + side);
+            r = safeWet (mid - side);
             wetMs += 0.5 * (l * l + r * r);
             const double dl = in[0][i], dr = numCh > 1 ? in[1][i] : in[0][i];
             mixS = s.mix + mixA * (mixS - s.mix);
@@ -577,7 +587,7 @@ private:
     double decayS = 2.2, driveS = 0.2, lowS = 100.0, highS = 9000.0, preS = 0.0, bassS = 0.0, trebS = 0.0;
     double throwS = 0.0, mixS = 0.3, outS = 1.0, engS = 1.0;
     double mixA = 0.999;
-    double kDrv = 1.0, cDrv = 0.0, tc = 0.0, invS = 1.0, x0 = 0.0, F0 = 0.0;
+    double kDrv = 1.0, cDrv = 0.0, tc = 0.0, invS = 1.0, x0 = 0.0, F0 = 0.0, drvSet = -1.0, fLo = -2.0, fHi = 2.0;
     lamina::Svf dcHp, lowCutF, highCutF, bmLo1, bmLo2;
     std::array<lamina::Biquad, numBands> detect {}, bell {};
     std::array<lamina::BiquadState, numBands> detState {}, bellL {}, bellR {};

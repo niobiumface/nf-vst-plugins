@@ -1,5 +1,15 @@
 # Devlog
 
+## 2026-12-18 – LAMINA PL-1: loud bursts on program change fixed
+- Cause: the DRIVE stage's ADAA kept the previous sample's antiderivative from the old curve when DRIVE moved
+  (program change or automation). (F_new(x1) - F_old(x0)) / dx with a tiny dx gave bursts up to +84 dBFS that the plate
+  then rang out. Now `setDriveCurve` recomputes F0 for the new curve, and the ADAA output is clamped to the curve's range.
+- Last-resort guard: the wet signal is clamped to +-4 (+12 dBFS) and NaN becomes 0.
+- Audit: new checks "program changes while playing" (random factory programs every 50-310 ms, blocks 64/256/1024,
+  peak must stay within 3 dB of the loudest steady program) and "DRIVE automation on a quiet signal". The automation
+  storm check now measures the automated run itself (it measured a second, static run before).
+- KERF, Omen and Organum checked: their ADAA already re-evaluates the previous point with the current curve.
+
 ## 2026-12-18 – LAMINA PL-1: phase-3 faceplate and Schauglas
 
 **Status:** the 3U faceplate replaces the generic editor. Not tested in a DAW yet.

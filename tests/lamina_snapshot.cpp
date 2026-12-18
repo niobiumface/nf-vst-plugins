@@ -310,7 +310,7 @@ int audit()
         auto p = makeProc (sr, 128);
         double pk = 0;
         bool finite = true;
-        run (*p, noise, noise, 128, nullptr, [&] (LaminaProcessor& q, size_t pos) {
+        const auto o = run (*p, noise, noise, 128, nullptr, [&] (LaminaProcessor& q, size_t pos) {
             const double t = pos / sr;
             set (q, params::decay, (float) (0.4 + 5.6 * (0.5 + 0.5 * std::sin (t * 3.0))));
             set (q, params::pickLX, (float) (0.5 + 0.45 * std::sin (t * 5.0)));
@@ -322,9 +322,53 @@ int audit()
             set (q, params::quality, (float) ((int) (t * 3.0) % 2));
             set (q, params::throwOn, std::fmod (t, 0.5) < 0.25 ? 1.0f : 0.0f);
         });
-        const auto o = run (*p, noise, noise, 128);
         for (size_t i = 0; i < o.l.size(); ++i) { pk = std::max (pk, std::abs (o.l[i])); finite &= std::isfinite (o.l[i]); }
         check ("automation storm stays finite and bounded", finite && pk < 4.0, "peak " + juce::String (pk, 3));
+    }
+    {
+        // switching factory programs while audio plays (vocal + snare, quiet passages included): no burst may come out.
+        // Reference = the loudest steady program on the same material; a switch may not exceed it by more than 3 dB.
+        const auto voc = vocalPhrase (sr, 8.0), sn = snareLoop (sr, 8.0);
+        std::vector<double> x (voc.size());
+        for (size_t i = 0; i < x.size(); ++i) x[i] = 0.5 * voc[i] + 0.3 * sn[i] * (std::fmod (i / sr, 2.0) < 1.0 ? 1.0 : 0.02);
+        double steady = 0;
+        for (int i = 0; i < presets::count; ++i)
+        {
+            auto q = makeProc (sr, 256, [i] (LaminaProcessor& r) { r.loadFactoryProgram (i); });
+            const auto o = runMono (*q, x);
+            for (size_t k = 0; k < o.l.size(); ++k) steady = std::max ({ steady, std::abs (o.l[k]), std::abs (o.r[k]) });
+        }
+        double worst = 0;
+        bool finite = true;
+        for (int block : { 64, 256, 1024 })
+            for (double every : { 0.05, 0.13, 0.31 })
+            {
+                auto p = makeProc (sr, block);
+                juce::Random rnd (block * 1000 + (int) (every * 100));
+                double nextSwitch = 0.0;
+                const auto o = run (*p, x, x, block, nullptr, [&] (LaminaProcessor& q, size_t pos) {
+                    if (pos / sr >= nextSwitch) { q.loadFactoryProgram (rnd.nextInt (presets::count)); nextSwitch += every; }
+                });
+                for (size_t k = 0; k < o.l.size(); ++k)
+                {
+                    worst = std::max ({ worst, std::abs (o.l[k]), std::abs (o.r[k]) });
+                    finite &= std::isfinite (o.l[k]) && std::isfinite (o.r[k]);
+                }
+            }
+        check ("program changes while playing: no burst", finite && worst < steady * 1.4125,
+               "peak " + juce::String (20 * std::log10 (worst + 1e-30), 1) + " dBFS, loudest steady program " + juce::String (20 * std::log10 (steady), 1) + " dBFS");
+    }
+    {
+        // DRIVE turned fast on a quiet, slow signal (tiny steps between samples: the ADAA quotient is most sensitive)
+        auto p = makeProc (sr, 128, [] (LaminaProcessor& q) { set (q, params::mix, 100.0f); });
+        std::vector<double> lo (sr * 3);
+        for (size_t i = 0; i < lo.size(); ++i) lo[i] = 0.01 * std::sin (2 * M_PI * 40.0 * i / sr);
+        double pk = 0;
+        const auto o = run (*p, lo, lo, 128, nullptr, [&] (LaminaProcessor& q, size_t pos) {
+            set (q, params::drive, (float) (50 + 50 * std::sin (pos / sr * 11.0)));
+        });
+        for (size_t k = 0; k < o.l.size(); ++k) pk = std::max (pk, std::abs (o.l[k]));
+        check ("DRIVE automation on a quiet signal stays quiet", pk < 0.05, "peak " + juce::String (20 * std::log10 (pk + 1e-30), 1) + " dBFS");
     }
     {
         auto p = makeProc (sr, 256);
