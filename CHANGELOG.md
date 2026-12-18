@@ -6,7 +6,10 @@ All notable changes to the n-f.pro plugins are listed here, newest first. The fo
 
 ## 2026-12-18
 
-### KERF K-808 0.1.0 (Studio Series, not released yet)
+### KERF K-808 0.1.0 (Studio Series)
+
+First public version, released 2026-12-18 as an unsigned Windows build on [n-f.pro/tools/kerf](https://n-f.pro/tools/kerf/)
+and [niobiumface/kerf-vst](https://github.com/niobiumface/kerf-vst/releases/tag/v0.1.0). A code-signed build follows.
 
 #### Added
 - Soft clipper with four circuits (DIODE, TAPE, TUBE, HARD), knee, 808 split band with its own clip, ceiling,
@@ -16,6 +19,13 @@ All notable changes to the n-f.pro plugins are listed here, newest first. The fo
 - `sui::MeterBezel::hoodScale` for smaller meters.
 - Clipper curve at 8x the host rate (extra half-band stage) and a host-rate ceiling limiter after the downsampling:
   the sample peak holds the ceiling, alias floor <= -90 dB at 6 dB into the ceiling for every circuit.
+
+#### Fixed
+- Every parameter is synced from the state tree after a preset or session is restored (pluginval strictness 10,
+  state restoration).
+
+#### Known limits
+- HARD circuit at +20 dB drive: alias floor -84.2 dB, below the -90 dB bar of the Studio Series.
 
 ## 2026-11-23
 
