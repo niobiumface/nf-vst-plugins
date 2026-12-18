@@ -362,7 +362,7 @@ int audit()
         // DRIVE turned fast on a quiet, slow signal (tiny steps between samples: the ADAA quotient is most sensitive)
         auto p = makeProc (sr, 128, [] (LaminaProcessor& q) { set (q, params::mix, 100.0f); });
         std::vector<double> lo (sr * 3);
-        for (size_t i = 0; i < lo.size(); ++i) lo[i] = 0.01 * std::sin (2 * M_PI * 40.0 * i / sr);
+        for (size_t i = 0; i < lo.size(); ++i) lo[i] = 0.01 * std::sin (2 * juce::MathConstants<double>::pi * 40.0 * i / sr);
         double pk = 0;
         const auto o = run (*p, lo, lo, 128, nullptr, [&] (LaminaProcessor& q, size_t pos) {
             set (q, params::drive, (float) (50 + 50 * std::sin (pos / sr * 11.0)));
