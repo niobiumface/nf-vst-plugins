@@ -4,6 +4,17 @@ All notable changes to the n-f.pro plugins are listed here, newest first. The fo
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Entries are grouped by date. Each plugin has its own version in
 `release/catalog.json`. The story behind the changes is in [DEVLOG.md](DEVLOG.md).
 
+## 2026-12-18
+
+### KERF K-808 0.1.0 (Studio Series, not released yet)
+
+#### Added
+- Soft clipper with four circuits (DIODE, TAPE, TUBE, HARD), knee, 808 split band with its own clip, ceiling,
+  output, auto gain, mix and delta listening; 4x oversampling with first-order ADAA, double precision.
+- 1U photoreal rack faceplate with needle meter (dB cut / output) and LED clip chain, 16 factory programs, user presets, A/B.
+- `shared/dsp/Clipper.h`, `tests/kerf_snapshot.cpp`, clipper tests in `tests/dsp_test.cpp`.
+- `sui::MeterBezel::hoodScale` for smaller meters.
+
 ## 2026-11-23
 
 ### Release system

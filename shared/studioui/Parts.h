@@ -250,6 +250,7 @@ struct MeterBezel
     float winHw = 148, winHh = 126; // window half size
     float winOffY = -8;             // window centre offset (more frame at the bottom for the zero screw)
     float height = 9.0f, faceZ = -12.0f;
+    float hoodScale = 1.0f;         // size of the movement hood (1 = the 3U VMC-1 meter)
     float maxZ() const noexcept { return height + 2.5f; }
     bool hole (float x, float y) const noexcept { return sdRoundRect (x, y - winOffY, winHw, winHh, 6.0f) < 0.0f; }
 
@@ -257,7 +258,7 @@ struct MeterBezel
     {
         // half ellipsoid hood standing on the face at the bottom edge of the window
         const V3 c (0, winOffY + winHh, faceZ);
-        const V3 r (58.0f, 36.0f, 15.0f);
+        const V3 r (58.0f * hoodScale, 36.0f * hoodScale, 15.0f * hoodScale);
         const V3 q = p - c;
         const V3 qs (q.x / r.x, q.y / r.y, q.z / r.z);
         const float k0 = length (qs), k1 = length (V3 (qs.x / r.x, qs.y / r.y, qs.z / r.z));
@@ -287,15 +288,16 @@ struct MeterBezel
         if (hoodD (p) < 0.6f)
         {
             const V3 c (0, winOffY + winHh, faceZ);
-            const V3 qn ((p.x - c.x) / 58.0f, (p.y - c.y) / 36.0f, 0.0f);
+            const float hs = hoodScale;
+            const V3 qn ((p.x - c.x) / (58.0f * hs), (p.y - c.y) / (36.0f * hs), 0.0f);
             const float rimW = std::abs (std::sqrt (qn.x * qn.x + qn.y * qn.y) - 0.93f) < 0.05f ? 1.0f : 0.0f;
             Mat m = mats::satinBlack (fbm (p.x * 0.6f, p.y * 0.6f, 3, 2u));
             m.rough = 0.55f;
             if (rimW > 0.0f) m = mats::chrome (0.5f);
-            const float pivot = len2 (p.x - c.x, p.y - (c.y - 22.0f));
-            if (pivot < 3.4f) m = mats::chrome (0.2f);
+            const float pivot = len2 (p.x - c.x, p.y - (c.y - 22.0f * hs));
+            if (pivot < 3.4f * hs) m = mats::chrome (0.2f);
             // the coil window: a darker slot with a copper winding
-            if (std::abs (p.x - c.x) < 16.0f && p.y > c.y - 17.0f && p.y < c.y - 9.0f)
+            if (std::abs (p.x - c.x) < 16.0f * hs && p.y > c.y - 17.0f * hs && p.y < c.y - 9.0f * hs)
             { m.albedo = hexLin (0x6b3a1c); m.metal = 0.7f; m.rough = 0.35f; }
             return { sui::shade (m, n, v, sh, ao) };
         }

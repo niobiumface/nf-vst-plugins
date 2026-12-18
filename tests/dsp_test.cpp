@@ -7,6 +7,8 @@
 #include <dsp/TapeDelay.h>
 #include <dsp/Bitcrusher.h>
 #include <dsp/ModFx.h>
+#include <dsp/Clipper.h>
+#include <dsp/Oversampler.h>
 #include <cstdio>
 #include <cmath>
 #include <random>
@@ -506,6 +508,144 @@ int main()
                 const double corr = slr / std::sqrt (sl * sr2);
                 CHECK (corr < 0.9, "chorus with full spread is not stereo (corr %f) at %.0f Hz", corr, fs);
             }
+        }
+    }
+
+
+    // ---- KERF clipper (shared/dsp/Clipper.h)
+    for (int factor : { 1, 2, 4 })
+    {
+        const double osRate = factor == 4 ? 192000.0 : (factor == 2 ? 192000.0 : 192000.0);
+        sdsp::Clipper c;
+        c.prepare (osRate, factor);
+        CHECK (c.latencyOs() % factor == 0 && c.latencyOs() >= 3, "clipper: latency %d not a whole host sample at %dx", c.latencyOs(), factor);
+    }
+    {
+        const double fs = 192000.0;
+        std::mt19937 rng (17);
+        std::uniform_real_distribution<double> uni (-1.0, 1.0);
+
+        // 808 split: with nothing clipping (LOW DRIVE 0 dB, signal below the knee) the bands sum to the input exactly
+        for (double fq : { 40.0, 100.0, 200.0 })
+        {
+            sdsp::Clipper c;
+            c.setSplit (true, fq, 1.0);
+            c.prepare (fs, 4);
+            double maxErr = 0.0, lp = 0.0;
+            for (int i = 0; i < 96000; ++i)
+            {
+                lp += 0.2 * (uni (rng) - lp);
+                const double u[2] = { 0.3 * lp + 0.25 * std::sin (6.283185307 * 55.0 * i / fs), 0.3 * lp };
+                double w[2], r[2];
+                c.process (u, 2, 1.0, w, r);
+                maxErr = std::max ({ maxErr, std::abs (w[0] - r[0]), std::abs (w[1] - r[1]) });
+            }
+            CHECK (maxErr < 1.0e-9, "clipper: 808 split at %.0f Hz not transparent below the knee (err %g)", fq, maxErr);
+        }
+
+        // below the knee every circuit is exactly linear (wet == the linear reference)
+        for (int circ = 0; circ < 4; ++circ)
+        {
+            sdsp::Clipper c;
+            c.setCircuit (circ);
+            c.setKnee (0.0);
+            c.prepare (fs, 4);
+            const double amp = circ == 2 ? 0.25 : (circ == 1 ? 0.4 : 0.5);   // knees: TUBE + at 0.35, TAPE - at 0.45
+            double maxErr = 0.0;
+            for (int i = 0; i < 20000; ++i)
+            {
+                const double u[2] = { amp * std::sin (6.283185307 * 1000.0 * i / fs), -amp * std::sin (6.283185307 * 3000.0 * i / fs) };
+                double w[2], r[2];
+                c.process (u, 2, 1.0, w, r);
+                maxErr = std::max ({ maxErr, std::abs (w[0] - r[0]), std::abs (w[1] - r[1]) });
+            }
+            CHECK (maxErr < 1.0e-12, "clipper: circuit %d not linear below the knee (err %g)", circ, maxErr);
+        }
+
+        // the ceiling is never exceeded inside the clipper (any circuit, knee, drive), output finite
+        for (int circ = 0; circ < 4; ++circ)
+            for (double knee : { 0.0, 0.5, 1.0 })
+            {
+                sdsp::Clipper c;
+                c.setCircuit (circ);
+                c.setKnee (knee);
+                c.setSplit (true, 90.0, 4.0);
+                c.prepare (fs, 4);
+                const double T = 0.5;
+                double mx = 0.0;
+                bool finite = true;
+                for (int i = 0; i < 96000; ++i)
+                {
+                    const double u[2] = { 16.0 * std::sin (6.283185307 * 60.0 * i / fs) + 4.0 * uni (rng), 30.0 * uni (rng) };
+                    double w[2], r[2];
+                    c.process (u, 2, T, w, r);
+                    finite = finite && std::isfinite (w[0]) && std::isfinite (w[1]);
+                    mx = std::max ({ mx, std::abs (w[0]), std::abs (w[1]) });
+                }
+                CHECK (finite && mx <= T + 1.0e-12, "clipper: ceiling exceeded (circuit %d knee %.1f): %g > %g", circ, knee, mx, T);
+            }
+
+        // asymmetric circuits leave no DC; silence stays silent
+        for (int circ : { 1, 2 })
+        {
+            sdsp::Clipper c;
+            c.setCircuit (circ);
+            c.setKnee (0.7);
+            c.prepare (fs, 4);
+            double sum = 0.0, h2s = 0.0, h2c = 0.0;
+            const int n = (int) fs * 3;
+            for (int i = 0; i < n; ++i)
+            {
+                const double u[2] = { 3.0 * std::sin (6.283185307 * 100.0 * i / fs), 0.0 };
+                double w[2], r[2];
+                c.process (u, 2, 1.0, w, r);
+                if (i >= n - (int) fs) { sum += w[0]; h2s += w[0] * std::sin (6.283185307 * 200.0 * i / fs); h2c += w[0] * std::cos (6.283185307 * 200.0 * i / fs); }
+                if (i < 1000) CHECK (w[1] == 0.0, "clipper: silence not silent (circuit %d)", circ);
+            }
+            // the DC blocker works on the clipper's residual; at +10 dB into the curve the ceiling clamp cuts a little
+            // of the shifted wave again, so a small DC remains (printed, must stay below -40 dB re full scale)
+            const double dc = sum / fs, h2 = 2.0 * std::sqrt (h2s * h2s + h2c * h2c) / fs;
+            std::printf ("clipper: circuit %d at +10 dB: DC %.2e, H2 %.1f dB\n", circ, dc, 20.0 * std::log10 (h2 + 1e-30));
+            CHECK (std::abs (dc) < 0.01, "clipper: DC %g left by circuit %d", dc, circ);
+            CHECK (h2 > 1.0e-3, "clipper: circuit %d produces no 2nd harmonic", circ);
+        }
+
+        // whole chain at 48 kHz: 4x up -> clip -> down. How far does the downsampling filter overshoot the ceiling?
+        std::printf ("clipper: ceiling overshoot after 4x downsampling (48 kHz):\n");
+        for (int circ = 0; circ < 4; ++circ)
+        {
+            double worstDb = -200.0;
+            for (double f : { 100.0, 1000.0, 6000.0 })
+            {
+                sdsp::Oversampler4x os;
+                os.prepare (48000.0, 256);
+                sdsp::Clipper c;
+                c.setCircuit (circ);
+                c.setKnee (0.0);
+                c.prepare (192000.0, 4);
+                const double T = std::pow (10.0, -0.3 / 20.0);
+                std::vector<double> buf (256);
+                double mx = 0.0;
+                for (int pos = 0; pos < 48000 * 2; pos += 256)
+                {
+                    for (int i = 0; i < 256; ++i) buf[(size_t) i] = 4.0 * std::sin (6.283185307 * f * (pos + i) / 48000.0);
+                    double* io[1] = { buf.data() };
+                    os.up (io, 1, 256);
+                    double* d = os.data (0);
+                    for (int i = 0; i < 1024; ++i)
+                    {
+                        const double u[1] = { d[i] };
+                        double w[1], r[1];
+                        c.process (u, 1, T, w, r);
+                        d[i] = w[0];
+                    }
+                    os.down (io, 1, 256);
+                    if (pos > 4800) for (int i = 0; i < 256; ++i) mx = std::max (mx, std::abs (buf[(size_t) i]));
+                }
+                worstDb = std::max (worstDb, 20.0 * std::log10 (mx / T));
+            }
+            std::printf ("  circuit %d (knee 0, 12 dB over): %+.2f dB re ceiling\n", circ, worstDb);
+            CHECK (worstDb < 3.0, "clipper: overshoot after downsampling %+.2f dB (circuit %d)", worstDb, circ);
         }
     }
 
