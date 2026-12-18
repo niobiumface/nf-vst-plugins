@@ -98,6 +98,24 @@ pixel splash; same processor wiring (`splashSound`, `splashPending`), the editor
   program display, backlit needle meter (click = dB CUT / OUTPUT dBFS), 8-LED cut chain (bottom LED = every clip).
   `kerf_snapshot` has `--audit`, `--measure`, `--wav` (808 loop + drum bus, dry vs clipped, RMS-matched), `--presets`, `--splash`.
 
+- **LAMINA PL-1** (`plugins/Lamina`, target `Lamina`, product name "LAMINA PL-1", plugin code `Lmna`) – plate reverb,
+  free (`shared/dsp/Plate.h` plate model, `shared/dsp/Lamina.h` engine, double, zero latency). Plate = modal bank
+  (Kirchhoff bending + tension, simply supported, mode shapes weight one driver and two pickups, draggable) below
+  fTop (1.2 kHz ECO / 2.4 kHz HQ) at fs / D between Kaiser polyphase filters, 4 modes per SIMD step, plus an 8-line
+  Householder FDN above (LR4 split); calibrated to equal IR energy for every material / quality / rate (analytic modal
+  energy + rendered FDN, `defaultFdnShare`). Materials STEEL / GOLD / ALU with their own size, stiffness and T60(f).
+  Chain: send (mono) x THROW (THROW ONLY / SEND + THROW +6 dB) -> DRIVE (asym. tanh, ADAA1, 4x, inside a -18 dB @ 5 kHz
+  emphasis pair) -> DC 5 Hz -> LOW CUT 40-400 / HIGH CUT 2-20k -> PRE-DELAY 0-250 ms or BPM note -> plate (all six
+  prepared; a switch lets the old plate ring out 3 s) -> UNMASK (12 half-octave bells 200 Hz-9 kHz, ducking where the
+  key - dry or the external sidechain bus - is active, up to 12 dB) -> BASS / TREBLE shelves -> BASS MONO < 120 Hz,
+  WIDTH -> MIX / OUTPUT / bypass against the untouched dry. Plate, drive and wet chain sleep in silence. Output is
+  bit-identical for any host block size (plate wake-up aligned to an absolute sample clock).
+  16 factory programs, user presets `.lamina` in Documents/n-f.pro/LAMINA PL-1 Presets, A/B.
+  Measured (`lamina_snapshot --measure`, 48 kHz): bypass / MIX 0 exact; T60 tracks DECAY 0.4-6 s; DRIVE alias floor
+  -93.7 dB at 8-17 kHz up to DRIVE 100; CPU ECO 2.2 %, HQ 4.7 % (5.2 % at 44.1 kHz), silence 0.2 %.
+  UI: phase-2 stand-in (`GenericAudioProcessorEditor`); planned 3U rack with an animated OpenGL plate window.
+  `lamina_snapshot` has `--measure`, `--audit`, `--presets`, `--wav`, `--cpu`; `lamina_proto` = JUCE-free plate prototype.
+
 ## n-f.pro splash (`shared/brand/`, use it in every new plugin)
 - `NfSplash.h` – `nf::Splash`, a `px::ModalLayer`: "n-" stands, an inverted cross falls and sticks in the ground, its top snaps over into the "f", ".pro" glitches in, zoom + dither fade into the editor. Click skips.
 - `NfSplashSound.h` – `nf::SplashSound`, synthesised in `prepareToPlay`, mixed on top of the output by `mixInto()`; muted while the host plays/records or renders offline.

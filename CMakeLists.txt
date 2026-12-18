@@ -73,6 +73,7 @@ add_subdirectory(plugins/Lich)
 # Studio Series (photoreal rack units, effects only)
 add_subdirectory(plugins/VMC1)
 add_subdirectory(plugins/Kerf)
+add_subdirectory(plugins/Lamina)
 
 # n-f.pro Launcher (desktop app, docs/launcher-plan.md)
 add_subdirectory(apps/Launcher)

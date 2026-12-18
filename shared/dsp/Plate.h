@@ -141,6 +141,9 @@ public:
     }
 
     int factor() const noexcept { return d; }
+    /** After reset(): put the decimator on the phase it would have if it had run since absolute sample 0, so a plate
+        that wakes up mid-stream decimates on the same grid whatever the host block size is. */
+    void alignTo (long long clock) noexcept { phase = (int) (clock % d); }
     /** Delay of decimate + interpolate in host samples (both filters are linear phase, length n). */
     int latency() const noexcept { return n - 1; }
 
@@ -204,7 +207,7 @@ public:
         rate = lowRate;
         cap = maxModes;
         const size_t m = (size_t) maxModes;
-        for (auto* v : { &freq, &a1, &a2, &bIn, &gL, &gR, &y1, &y2, &t60 }) v->assign (m, 0.0);
+        for (auto* v : { &freq, &a1, &a2, &bIn, &gL, &gR, &y1, &y2, &t60, &cosW, &shape }) v->assign (m, 0.0);
         mIdx.assign (m, 0);
         nIdx.assign (m, 0);
         act.assign (m + 4, 0);
@@ -231,6 +234,9 @@ public:
                 f *= 1.0 + 0.0015 * ((hsh & 0xffff) / 32767.5 - 1.0);
                 if (f < fMin || f > fTop) continue;
                 freq[(size_t) count] = f;
+                cosW[(size_t) count] = std::cos (2.0 * platePi * f / rate);
+                bIn[(size_t) count] = std::sin (2.0 * platePi * f / rate);
+                shape[(size_t) count] = plateT60Shape (mat, f) / plateT60Shape (plateMaterial (0), 500.0);
                 mIdx[(size_t) count] = mm;
                 nIdx[(size_t) count] = nn;
                 ++count;
@@ -252,16 +258,13 @@ public:
     {
         if (seconds == decayValue) return;
         decayValue = seconds;
+        const double k = -6.907755278982137 / (seconds * rate); // ln(10^-3)
         for (int i = 0; i < count; ++i)
         {
-            const double f = freq[(size_t) i];
-            const double t = seconds * plateT60Shape (*material, f) / plateT60Shape (plateMaterial (0), 500.0);
-            const double r = std::pow (10.0, -3.0 / (t * rate));
-            const double w = 2.0 * sdsp::platePi * f / rate;
-            a1[(size_t) i] = 2.0 * r * std::cos (w);
+            const double r = std::exp (k / shape[(size_t) i]);
+            a1[(size_t) i] = 2.0 * r * cosW[(size_t) i];
             a2[(size_t) i] = -r * r;
-            bIn[(size_t) i] = std::sin (w);
-            t60[(size_t) i] = t;
+            t60[(size_t) i] = seconds * shape[(size_t) i];
         }
         dirty = true;
     }
@@ -373,12 +376,27 @@ public:
 
     double frequency (int i) const noexcept { return freq[(size_t) i]; }
 
+    /** Expected IR energy of the bank (host samples, before modalGain) per unit input. The decimated impulse reaches
+        the bank with amplitude 1/D, every mode then rings r^n sin((n+1) w): energy 1 / (2 (1 - r^2)) ~ T60 fs_low / 27.6
+        per unit amplitude; interpolation keeps the amplitude and has D host samples per reduced-rate sample.
+        Matches the rendered energy within +-0.7 dB (decimator passband ripple / edge). */
+    double expectedEnergy (int factor) const noexcept
+    {
+        double e = 0.0;
+        for (int i = 0; i < count; ++i)
+        {
+            const double g2 = 0.5 * (gL[(size_t) i] * gL[(size_t) i] + gR[(size_t) i] * gR[(size_t) i]);
+            e += g2 * t60[(size_t) i];
+        }
+        return e * rate / (factor * 27.631021115928547);
+    }
+
 private:
     const PlateMaterial* material = &plateMaterial (0);
     double rate = 6000.0, decayValue = -1.0;
     int cap = 0, count = 0, nActive = 0;
     bool dirty = true;
-    std::vector<double> freq, a1, a2, bIn, gL, gR, y1, y2, t60;
+    std::vector<double> freq, a1, a2, bIn, gL, gR, y1, y2, t60, cosW, shape;
     std::vector<int> mIdx, nIdx, act;
     struct alignas (32) Quad { double y1[4], y2[4], a1[4], a2[4], b[4], gl[4], gr[4]; };
     std::vector<Quad> quads;
@@ -579,7 +597,42 @@ public:
 
     int modes() const noexcept { return bank.modes(); }
     int activeModes() const noexcept { return bank.activeModes(); }
+
+    /** Raw IR energies at the current decay and positions (gains 1): modal analytic, high band rendered (cheap). */
+    double modalRawEnergy() const noexcept { return bank.expectedEnergy (rateChange.factor()); }
+    double fdnRawEnergy()
+    {
+        fdn.reset(); hp1.reset(); hp2.reset();
+        double e = 0.0;
+        const int n = (int) (3.0 * fs);
+        for (int i = 0; i < n; ++i)
+        {
+            double l, r;
+            fdn.tick (hp2.process (hp1.process (i == 0 ? 1.0 : 0.0)), l, r);
+            e += 0.5 * (l * l + r * r);
+        }
+        fdn.reset(); hp1.reset(); hp2.reset();
+        return e;
+    }
+
+    /** Sets modalGain / fdnGain so the IR energy is 1 at the current decay, with `fdnShare` = high band energy / modal
+        energy (per material and quality, measured by lamina_proto's band match at the crossover). */
+    void calibrate (double fdnShare)
+    {
+        const double em = std::max (1e-30, modalRawEnergy()), ef = std::max (1e-30, fdnRawEnergy());
+        modalGain = std::sqrt (1.0 / (em * (1.0 + fdnShare)));
+        fdnGain = std::sqrt (fdnShare / (ef * (1.0 + fdnShare))) / plateMaterial (mat).fdnLevel;
+    }
+
+    /** High band energy share per material (STEEL, GOLD, ALU) and quality (ECO, HQ), from lamina_proto. */
+    static double defaultFdnShare (int material, int quality) noexcept
+    {
+        static const double share[3][2] = { { 5.39, 2.91 }, { 4.11, 2.96 }, { 6.71, 3.30 } };
+        return share[std::clamp (material, 0, 2)][std::clamp (quality, 0, 1)];
+    }
     int modalFactor() const noexcept { return rateChange.factor(); }
+    /** reset() for a plate that starts at absolute sample `clock` (see ModalRate::alignTo). */
+    void resetAt (long long clock) noexcept { reset(); rateChange.alignTo (clock); }
     double modalGain = 1.0; // overall modal band gain (calibrated)
     double fdnGain = 1.0;   // overall high band gain (calibrated)
 

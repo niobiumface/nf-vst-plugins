@@ -1,5 +1,27 @@
 # Devlog
 
+## 2026-12-18 – LAMINA PL-1: phase-2 plugin (DSP complete, stand-in UI)
+
+**Status:** sebi approved the prototype sound ("bau es so"). The plugin `plugins/Lamina` has the full DSP, 16 factory
+programs, user presets and A/B, a stereo sidechain bus, and a generic editor as a stand-in. The photoreal 3U UI with the
+animated plate comes in phase 3. Not tested in a DAW yet.
+
+- Engine `shared/dsp/Lamina.h`: send (mono) x THROW -> DRIVE (asymmetric tanh, ADAA1, 4x, inside a -18 dB @ 5 kHz
+  de-/re-emphasis pair) -> 5 Hz DC block -> LOW/HIGH CUT -> pre-delay (Hermite, BPM sync in the processor) -> one of
+  six prepared plates (3 materials x ECO/HQ, the old one rings out on a switch) -> UNMASK (12 half-octave bells, key =
+  dry or external sidechain) -> BASS/TREBLE shelves -> bass mono + WIDTH -> MIX / OUTPUT / bypass. Zero latency.
+- `lamina_snapshot --measure` (48 kHz, cloud Xeon, SSE2): bypass and MIX 0 null exactly; T60 per octave tracks DECAY
+  0.4-6 s; material / quality switches keep the wet level within 0.11 dB; DRIVE alias floor -93.7 dB at 8, 12 and
+  17 kHz, DRIVE 20 and 100 % (at the measurement floor); UNMASK 40 %: wet -10.5 dB while the voice sings, -4.7 dB
+  between phrases; THROW ONLY silent when released, SEND + THROW +6.0 dB.
+- CPU per stereo instance: ECO 2.2 %, HQ 4.7 % at 48 kHz (HQ 5.2 % at 44.1 kHz, where the modal bank runs at D = 4),
+  0.2 % in silence (plate, drive and wet chain sleep).
+- Fixes found by the measurements: the 17 kHz alias at DRIVE 100 was -44 dB without the emphasis pair; dry leaked into
+  the wet-only tests because MIX/OUTPUT/THROW smoothing started from the defaults (now snapped in prepare); output
+  depended on the host block size (plate decimator phase on wake-up, UNMASK detectors paused while the plate slept),
+  now bit-identical for 512 vs 37 samples.
+- `--audit`: 12/12 pass. Next: AVX2 dispatch for the modal bank (HQ about 1.8 % in the proto), phase 3 UI.
+
 ## 2026-12-18 – LAMINA PL-1: phase-1 plate prototype
 
 **Status:** prototype of the plate model only (`shared/dsp/Plate.h`, `tests/lamina_proto.cpp`). No plugin, no UI, no
