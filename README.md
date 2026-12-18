@@ -39,9 +39,16 @@ More info and direct downloads: <https://n-f.pro/tools/vst/>
 
 ### Other n-f.pro plugins
 
-These are built outside this repository and have their own repositories: [Abyss](https://github.com/niobiumface/abyss-vst),
-[Boilin'](https://github.com/niobiumface/Boilin), [Double Up](https://github.com/niobiumface/double-up-vst),
-[Trunk Rattle](https://github.com/niobiumface/trunk-rattle-vst) and [LOFI Maker Pro](https://github.com/niobiumface/lofi-maker-pro-vst).
+These are built outside this repository. Each has its own repository with downloads, checksums and every version;
+screenshots are in [Other n-f.pro plugins – screenshots](#other-n-fpro-plugins--screenshots) below.
+
+| Plugin | What it does | Repository | Page |
+| --- | --- | --- | --- |
+| **Abyss** | Dark sub-octaver: DEPTH puts one and two octaves under the signal while the top end closes in, PRESSURE adds compression and drive; a pixel-art arcade cabinet | [abyss-vst](https://github.com/niobiumface/abyss-vst) | <https://n-f.pro/tools/abyss/> |
+| **Boilin'** | Saturation, glue compression and loudness in one HEAT knob, COLOR picks the flame; a pot of water on a gas stove | [Boilin](https://github.com/niobiumface/Boilin) | <https://n-f.pro/tools/boilin/> |
+| **Double Up** | Zero-latency vocal doubler and stack for rap and R&B: 1/2/4 voices, transient tightening, octave layer, de-essed AIR; a graffiti vocal booth | [double-up-vst](https://github.com/niobiumface/double-up-vst) | <https://n-f.pro/tools/double-up/> |
+| **Trunk Rattle** | Monophonic 808 synth (instrument) with PUNCH pitch drop, SUB octave, oversampled DRIVE and GLIDE; a lowrider trunk | [trunk-rattle-vst](https://github.com/niobiumface/trunk-rattle-vst) | <https://n-f.pro/tools/trunk-rattle/> |
+| **LOFI Maker Pro** | Bitcrusher, sample-rate reducer, tape saturation with wow and flutter, and vinyl noise | [lofi-maker-pro-vst](https://github.com/niobiumface/lofi-maker-pro-vst) | <https://n-f.pro/tools/lofi-maker-pro/> |
 Every plugin and every version is collected in [nf-vst-downloads](https://github.com/niobiumface/nf-vst-downloads).
 
 Versions per plugin are in [`release/catalog.json`](release/catalog.json), changes in [CHANGELOG.md](CHANGELOG.md),
@@ -230,6 +237,40 @@ Soft clipper, the second Studio Series unit: a photoreal 1U faceplate with needl
 - Measured: alias floor ≤ −90 dB at 6 dB into the ceiling for every circuit, CPU about 4 % of one core at 48 kHz stereo
 - A/B, user presets (`Documents\n-f.pro\KERF K-808 Presets`)
 - Presets: INIT, 808 LOUD, 808 TUBE GROWL, 808 SPLIT CLEAN, DRILL SLIDE CLIP, KICK SNAP, SNARE CRACK, DRUM BUS +4, HATS TAME, MIX BUS 2 DB, MASTER TRANSPARENT, MASTER LOUD, STREAMING SAFE, TAPE CRUNCH, PARALLEL SMASH, DELTA CHECK
+
+## Other n-f.pro plugins – screenshots
+
+Built outside this repository; details, downloads and source (where public) are in their own repositories.
+
+### Abyss
+
+<img src="docs/screenshots/abyss.png" alt="Abyss plugin window" width="720">
+
+[abyss-vst](https://github.com/niobiumface/abyss-vst) · <https://n-f.pro/tools/abyss/>
+
+### Boilin'
+
+<img src="docs/screenshots/boilin.png" alt="Boilin' plugin window, HEAT at 100 %" width="720">
+
+[Boilin](https://github.com/niobiumface/Boilin) · <https://n-f.pro/tools/boilin/>
+
+### Double Up
+
+<img src="docs/screenshots/doubleup.png" alt="Double Up plugin window" width="720">
+
+[double-up-vst](https://github.com/niobiumface/double-up-vst) · <https://n-f.pro/tools/double-up/>
+
+### Trunk Rattle
+
+<img src="docs/screenshots/trunkrattle.png" alt="Trunk Rattle plugin window" width="720">
+
+[trunk-rattle-vst](https://github.com/niobiumface/trunk-rattle-vst) · <https://n-f.pro/tools/trunk-rattle/>
+
+### LOFI Maker Pro
+
+<img src="docs/screenshots/lofimakerpro.webp" alt="LOFI Maker Pro plugin window" width="720">
+
+[lofi-maker-pro-vst](https://github.com/niobiumface/lofi-maker-pro-vst) · <https://n-f.pro/tools/lofi-maker-pro/>
 
 ## n-f.pro Launcher (in development)
 
