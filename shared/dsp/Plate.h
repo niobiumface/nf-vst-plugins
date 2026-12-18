@@ -376,6 +376,26 @@ public:
 
     double frequency (int i) const noexcept { return freq[(size_t) i]; }
 
+    /** For the UI: envelope amplitude (driver-weighted displacement) of the running modes with m <= mMax, n <= nMax,
+        max-ed into out[(m - 1) * nMax + (n - 1)]. Culled modes (silent at both pickups) are not simulated, so they
+        read 0. ~nActive multiply-adds, called at frame rate. */
+    void visualAmplitudes (float* out, int mMax, int nMax, double gain) const noexcept
+    {
+        for (int j = 0; j < nActive; ++j)
+        {
+            const int i = act[(size_t) j];
+            if (i < 0) continue;
+            const int m = mIdx[(size_t) i], n = nIdx[(size_t) i];
+            if (m > mMax || n > nMax) continue;
+            const Quad& q = quads[(size_t) (j / 4)];
+            const double y1 = q.y1[j % 4], y2 = q.y2[j % 4], c = cosW[(size_t) i], sn = std::max (1e-6, bIn[(size_t) i]);
+            const double a = std::sqrt (std::max (0.0, y1 * y1 + y2 * y2 - 2.0 * c * y1 * y2)) / sn;
+            const float v = (float) (gain * a * std::abs (sxD[(size_t) m] * syD[(size_t) n]));
+            float& o = out[(m - 1) * nMax + (n - 1)];
+            o = std::max (o, v);
+        }
+    }
+
     /** Expected IR energy of the bank (host samples, before modalGain) per unit input. The decimated impulse reaches
         the bank with amplitude 1/D, every mode then rings r^n sin((n+1) w): energy 1 / (2 (1 - r^2)) ~ T60 fs_low / 27.6
         per unit amplitude; interpolation keeps the amplitude and has D host samples per reduced-rate sample.
@@ -631,6 +651,8 @@ public:
         return share[std::clamp (material, 0, 2)][std::clamp (quality, 0, 1)];
     }
     int modalFactor() const noexcept { return rateChange.factor(); }
+    /** Mode envelopes for the UI, see ModalBank::visualAmplitudes. */
+    void visualAmplitudes (float* out, int mMax, int nMax) const noexcept { bank.visualAmplitudes (out, mMax, nMax, modalGain); }
     /** reset() for a plate that starts at absolute sample `clock` (see ModalRate::alignTo). */
     void resetAt (long long clock) noexcept { reset(); rateChange.alignTo (clock); }
     double modalGain = 1.0; // overall modal band gain (calibrated)

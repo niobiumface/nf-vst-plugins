@@ -55,7 +55,10 @@ struct LaminaMeters
     std::atomic<float> wetMs { 0.0f };       // sum of wet mean squares
     std::atomic<float> unmaskDb { 0.0f };    // largest UNMASK cut since the last read
     std::atomic<int> blocks { 0 };
-    std::array<std::atomic<float>, 96> modes {}; // reserved for the Schauglas (phase 3)
+    /** Schauglas: envelope of mode (m, n), m 1..12, n 1..8, at index (m - 1) * 8 + n - 1 (max since the last read;
+        the UI exchanges them with 0). Written at most every 1/60 s. */
+    static constexpr int visM = 12, visN = 8;
+    std::array<std::atomic<float>, 96> modes {};
 };
 
 namespace lamina
@@ -502,6 +505,22 @@ private:
             if (numCh > 1) out[1][i] = orr;
         }
         clock += n;
+        if (meters != nullptr && (visClock += n) >= (int) (fs / 60.0))
+        {
+            visClock = 0;
+            float vis[96] {};
+            for (int k = 0; k < 6; ++k)
+            {
+                const auto& p = plates[(size_t) k];
+                if (k == activeIndex ? ! p.sleeping : p.ringing) p.plate.visualAmplitudes (vis, LaminaMeters::visM, LaminaMeters::visN);
+            }
+            for (int k = 0; k < 96; ++k)
+            {
+                auto& a = meters->modes[(size_t) k];
+                auto c = a.load (std::memory_order_relaxed);
+                while (vis[k] > c && ! a.compare_exchange_weak (c, vis[k], std::memory_order_relaxed)) {}
+            }
+        }
         if (meters != nullptr)
         {
             auto add = [] (std::atomic<float>& a, float v) { auto c = a.load (std::memory_order_relaxed); while (! a.compare_exchange_weak (c, c + v, std::memory_order_relaxed)) {} };
@@ -547,6 +566,7 @@ private:
 
     double fs = 48000.0;
     long long clock = 0;    // absolute samples since prepare / reset
+    int visClock = 0;
     int maxN = 512;
     LaminaSettings cur, next;
     Oversampler4x os;

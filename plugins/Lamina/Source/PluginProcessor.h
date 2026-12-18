@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <dsp/Lamina.h>
+#include <brand/StudioSplashSound.h>
 #include "Params.h"
 #include "Presets.h"
 
@@ -54,6 +55,8 @@ public:
 
     juce::AudioProcessorValueTreeState apvts;
     sdsp::LaminaMeters meters;
+    studio::SplashSound splashSound;
+    bool splashPending = true;
     int activeModes() const noexcept { return engine.activeModes(); }
     bool plateSleeping() const noexcept { return engine.plateSleeping(); }
 

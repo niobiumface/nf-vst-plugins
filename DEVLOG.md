@@ -1,5 +1,16 @@
 # Devlog
 
+## 2026-12-18 – LAMINA PL-1: phase-3 faceplate and Schauglas
+
+**Status:** the 3U faceplate replaces the generic editor. Not tested in a DAW yet.
+
+- The window in the middle shows the plate the DSP is ringing: the engine exports the envelopes of the 96 lowest
+  (m, n) modes 60 times a second, the editor sums the mode shapes on a 97 x 61 grid and turns every mode at a slow
+  visual rate, so the plate moves in slow motion with the real modes. Driver and pickups are dragged on the plate.
+- SAND sprinkles sand that collects on the nodal lines of the strongest modes and stays there when the plate stops.
+- Frame cost was 8.6 ms at 2x on the first try; capping the window at 1.25 px per logical px and 30 fps brought it to
+  about 1.7 ms. DSP CPU unchanged (HQ 4.8 %, ECO 2.2 % at 48 kHz), audit 12/12.
+
 ## 2026-12-18 – LAMINA PL-1: phase-2 plugin (DSP complete, stand-in UI)
 
 **Status:** the prototype sound passed the listening test. The plugin `plugins/Lamina` has the full DSP, 16 factory

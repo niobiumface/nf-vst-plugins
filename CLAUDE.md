@@ -113,8 +113,17 @@ pixel splash; same processor wiring (`splashSound`, `splashPending`), the editor
   16 factory programs, user presets `.lamina` in Documents/n-f.pro/LAMINA PL-1 Presets, A/B.
   Measured (`lamina_snapshot --measure`, 48 kHz): bypass / MIX 0 exact; T60 tracks DECAY 0.4-6 s; DRIVE alias floor
   -93.7 dB at 8-17 kHz up to DRIVE 100; CPU ECO 2.2 %, HQ 4.7 % (5.2 % at 44.1 kHz), silence 0.2 %.
-  UI: phase-2 stand-in (`GenericAudioProcessorEditor`); planned 3U rack with an animated OpenGL plate window.
-  `lamina_snapshot` has `--measure`, `--audit`, `--presets`, `--wav`, `--cpu`; `lamina_proto` = JUCE-free plate prototype.
+  UI (3U, 1280x354, resizable 60-200 %): slate powder coat, warm white silkscreen. Left: brand, VFD program display,
+  PERFORM (THROW momentary push button + amber lamp, THROW MODE bat toggle, SAND button + lamp). Centre: the SCHAUGLAS,
+  a window into the cabinet - the plate (size per material, brushed STEEL / gold-plated GOLD / bright ALU) hangs on four
+  springs and moves with the DSP's real mode envelopes (`LaminaMeters::modes`, m 1..12 x n 1..8, written by
+  `ModalBank::visualAmplitudes` at 60 Hz) in slow motion; a strip light reflected in it ripples with the waves. Driver and
+  pickups sit on the plate and are dragged there (double click = factory spots). SAND: grains drift to the nodal lines of
+  the strongest modes (weighted a^4) while the plate rings and stay when it stops. CPU-rendered (no OpenGL), capped at
+  1.25 px per logical px, 30 fps while moving, ~1.7 ms per frame at 2x. Right: SEND / PLATE / UNMASK / STEREO / TONE /
+  RETURN / POWER sections with pointer knobs and bat toggles, red pilot lamp.
+  `lamina_snapshot` has `--measure`, `--audit`, `--presets`, `--wav`, `--cpu`, `--ui` (PNG 1x/2x: steel, gold, sand,
+  off), `--splash`; `lamina_proto` = JUCE-free plate prototype.
 
 ## n-f.pro splash (`shared/brand/`, use it in every new plugin)
 - `NfSplash.h` – `nf::Splash`, a `px::ModalLayer`: "n-" stands, an inverted cross falls and sticks in the ground, its top snaps over into the "f", ".pro" glitches in, zoom + dither fade into the editor. Click skips.

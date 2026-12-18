@@ -77,6 +77,7 @@ void LaminaProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
     scBuf.setSize (2, maxBlock);
     outBuf.setSize (2, maxBlock);
     setLatencySamples (0);
+    splashSound.prepare (sampleRate);
 }
 
 void LaminaProcessor::reset() { engine.reset(); }
@@ -140,6 +141,12 @@ void LaminaProcessor::process (juce::AudioBuffer<S>& buffer)
             for (int c = 0; c < numCh; ++c) mainOut.clear (c, pos, n);
         }
     }
+
+    bool transportRunning = isNonRealtime();
+    if (auto* ph = getPlayHead())
+        if (auto p = ph->getPosition())
+            transportRunning = transportRunning || p->getIsPlaying() || p->getIsRecording();
+    splashSound.mixInto (mainOut.getArrayOfWritePointers(), numCh, numSamples, ! transportRunning);
 }
 
 //==============================================================================

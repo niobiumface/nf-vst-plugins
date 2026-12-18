@@ -5,6 +5,7 @@
 //   lamina_snapshot <outDir> --wav       vocal phrase + snare loop, dry vs every program (A/B WAVs)
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "../plugins/Lamina/Source/PluginProcessor.h"
+#include "../plugins/Lamina/Source/PluginEditor.h"
 #include "lamina_signals.h"
 #include <chrono>
 #include <complex>
@@ -423,6 +424,83 @@ void cpuParts()
         std::printf ("%s silence          %.2f %%\n", qn, cpuPercent (48000, q, true, false));
     }
 }
+void writePng (const juce::Image& img, const juce::File& f)
+{
+    f.deleteFile();
+    juce::FileOutputStream os (f);
+    juce::PNGImageFormat().writeImageToStream (img, os);
+    std::printf ("%s\n", f.getFullPathName().toRawUTF8());
+}
+
+/** UI shots after running audio through the real processor: lamina_<shot>.png at 1x and 2x, plus splash frames. */
+int uiShots (const std::string& outPath, bool splashOnly)
+{
+    const juce::File outDir (juce::File::getCurrentWorkingDirectory().getChildFile (outPath));
+    outDir.createDirectory();
+    const int block = 800; // one block per 60 Hz frame at 48 kHz
+    if (splashOnly)
+    {
+        auto p = makeProc (sr, block);
+        p->splashPending = true;
+        std::unique_ptr<LaminaEditor> ed (static_cast<LaminaEditor*> (p->createEditor()));
+        ed->prepareForSnapshot (1.0f);
+        juce::MidiBuffer midi;
+        const int frames = (int) (studio::timeline::end * 60.0f) + 6;
+        for (int b = 0, frame = 0; b < frames; ++b)
+        {
+            juce::AudioBuffer<float> buf (2, block);
+            buf.clear();
+            p->processBlock (buf, midi);
+            ed->advanceForTest (1.0f / 60.0f);
+            if (b % 6 == 0) writePng (ed->createComponentSnapshot (ed->getLocalBounds(), true, 1.0f), outDir.getChildFile (juce::String::formatted ("splash_%03d.png", frame++)));
+        }
+        return 0;
+    }
+    const auto voc = vocalPhrase (sr, 6.0), sn = snareLoop (sr, 6.0);
+    struct Shot { const char* name; int program; int material; bool sand; bool off; float seconds; };
+    const Shot shots[] = { { "steel", 1, 0, false, false, 2.3f }, { "gold", 9, 1, false, false, 2.0f }, { "sand", 11, 0, true, false, 6.0f },
+                           { "off", 0, 0, false, true, 1.0f } };
+    for (auto& s : shots)
+    {
+        auto p = makeProc (sr, block);
+        p->splashPending = false;
+        p->loadFactoryProgram (s.program);
+        set (*p, params::material, (float) s.material);
+        set (*p, params::bypass, s.off ? 1.0f : 0.0f);
+        std::unique_ptr<LaminaEditor> ed (static_cast<LaminaEditor*> (p->createEditor()));
+        for (float ps : { 1.0f, 2.0f })
+        {
+            if ((s.off || s.sand) && ps > 1.0f) continue;
+            const auto t0 = std::chrono::high_resolution_clock::now();
+            ed->prepareForSnapshot (ps);
+            const double ms = std::chrono::duration<double, std::milli> (std::chrono::high_resolution_clock::now() - t0).count();
+            ed->setSandForTest (s.sand);
+            juce::AudioBuffer<float> buf (2, block);
+            juce::MidiBuffer midi;
+            double frameMs = 0.0;
+            int frames = 0;
+            const int n = (int) (s.seconds * 60.0f);
+            for (int b = 0; b < n; ++b)
+            {
+                for (int i = 0; i < block; ++i)
+                {
+                    const size_t k = ((size_t) b * block + (size_t) i) % voc.size();
+                    const float v = (float) (s.program >= 5 && s.program <= 8 ? sn[k] : voc[k] + 0.6 * sn[k]);
+                    buf.setSample (0, i, v);
+                    buf.setSample (1, i, v);
+                }
+                p->processBlock (buf, midi);
+                const auto f0 = std::chrono::high_resolution_clock::now();
+                ed->advanceForTest (1.0f / 60.0f);
+                frameMs += std::chrono::duration<double, std::milli> (std::chrono::high_resolution_clock::now() - f0).count();
+                ++frames;
+            }
+            writePng (ed->createComponentSnapshot (ed->getLocalBounds(), true, ps), outDir.getChildFile (juce::String ("lamina_") + s.name + (ps > 1.0f ? "_2x" : "") + ".png"));
+            std::printf ("  static render at %.0fx: %.0f ms, UI tick + plate render %.2f ms per frame\n", ps, ms, frameMs / std::max (1, frames));
+        }
+    }
+    return 0;
+}
 } // namespace
 
 int main (int argc, char** argv)
@@ -435,5 +513,7 @@ int main (int argc, char** argv)
     else if (mode == "--presets") presetsReport();
     else if (mode == "--wav") wavs (out);
     else if (mode == "--cpu") cpuParts();
+    else if (mode == "--ui") return uiShots (out, false);
+    else if (mode == "--splash") return uiShots (out, true);
     return 0;
 }
