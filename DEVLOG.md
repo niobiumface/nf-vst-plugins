@@ -2,7 +2,7 @@
 
 ## 2026-12-18 – LAMINA PL-1: phase-2 plugin (DSP complete, stand-in UI)
 
-**Status:** sebi approved the prototype sound ("bau es so"). The plugin `plugins/Lamina` has the full DSP, 16 factory
+**Status:** the prototype sound passed the listening test. The plugin `plugins/Lamina` has the full DSP, 16 factory
 programs, user presets and A/B, a stereo sidechain bus, and a generic editor as a stand-in. The photoreal 3U UI with the
 animated plate comes in phase 3. Not tested in a DAW yet.
 
