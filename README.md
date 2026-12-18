@@ -1,18 +1,44 @@
 # n-f.pro VST plugins
 
-Free audio plugins (VST3 + Standalone, Windows x64) built with **JUCE + CMake + MSVC**.
-All plugins share one look: dark, modern pixel art with animations.
+Free audio plugins (VST3 + Standalone, Windows x64) built with **JUCE + CMake + MSVC**, in two series:
+
+- **Dark Series** – instruments and effects in one look: dark, modern pixel art with animations (`shared/pixelui`).
+- **Studio Series** – mastering-grade effects as photoreal 19" rack units (`shared/studioui`), double-precision DSP,
+  low aliasing and lean CPU.
 
 More info and direct downloads: <https://n-f.pro/tools/vst/>
+
+### Dark Series – effects
 
 | Plugin | What it does | Page |
 | --- | --- | --- |
 | **CUtTA** | Noise gate + lookahead brickwall limiter, 12 factory presets | <https://n-f.pro/tools/cutta/> |
 | **Sub** | Stacked lowpass (1–4 layers × 12 dB/oct), resonance, drive, mix; a demon nun kneels deeper the darker the filter | <https://n-f.pro/tools/sub/> |
-| **Iron S** | De-esser with click / lip-smack removal, real-time spectrum and 12 factory presets; a steam iron presses the wrinkles (sibilants) out of the cloth | – |
-| **Pyre** | Saturator (tube, tape, fuzz, wavefolder) with 4× oversampling, bias, tone, mix, auto gain and 12 factory presets; a pyre burns higher the harder you drive | – |
-| **Séance** | Tape delay with tempo sync, feedback up to 110 %, wow/flutter, filters in the feedback path, ping-pong and 12 factory presets; a planchette jumps across a talking board on every repeat | – |
-| **Omen** | Transition FX generator (instrument): risers, downlifters, impacts, reverse swells, sirens and Shepard risers, tempo-synced, fired by MIDI or locked to the host grid so risers end on the drop, gap before the drop, drag-to-DAW WAV export, randomiser, user presets, 18 factory presets; a coffin lid rises with the riser and slams shut on the impact | – |
+| **Iron S** | De-esser with click / lip-smack removal, real-time spectrum and 12 factory presets; a steam iron presses the wrinkles (sibilants) out of the cloth | <https://n-f.pro/tools/iron-s/> |
+| **Pyre** | Saturator (tube, tape, fuzz, wavefolder) with 4× oversampling, bias, tone, mix, auto gain and 12 factory presets; a pyre burns higher the harder you drive | <https://n-f.pro/tools/pyre/> |
+| **Séance** | Tape delay with tempo sync, feedback up to 110 %, wow/flutter, filters in the feedback path, ping-pong and 12 factory presets; a planchette jumps across a talking board on every repeat | <https://n-f.pro/tools/seance/> |
+| **Rot** | Bitcrusher and decimator (1–16 bits, linear or mu-law, sample & hold with jitter), 11 factory presets; a pixel skull is crushed exactly like the audio | <https://n-f.pro/tools/rot/> |
+| **Moth** | Chorus, flanger and phaser with 1–6 voices, 12 factory presets; every moth circling the lantern is one voice | <https://n-f.pro/tools/moth/> |
+
+### Dark Series – instruments
+
+| Plugin | What it does | Page |
+| --- | --- | --- |
+| **Obelisk** | Evolving drone generator with 8 layers, chords, motion LFO, chaos and reverb, 16 factory presets; every layer is a glowing crack in a monolith | <https://n-f.pro/tools/obelisk/> |
+| **Organum** | Bone organ: 9 drawbars, pipe / tonewheel / reed voicings, historic temperaments, pedal, rotor, 21 factory presets | <https://n-f.pro/tools/organum/> |
+| **Omen** | Transition FX generator: risers, downlifters, impacts, reverse swells, sirens and Shepard risers, locked to the host grid, drag-to-DAW WAV export, 18 factory presets; a coffin lid rises with the riser and slams shut on the impact | <https://n-f.pro/tools/omen/> |
+| **Hydra** | Three-oscillator virtual-analog poly synth with sync / ring / FM, unison, two filters, 150 factory presets; a three-headed serpent in a cave | <https://n-f.pro/tools/hydra/> |
+| **Lich** | Spectral wavetable synth with resynthesis, wavetable editor and WAV import / export, 40 factory presets; a lich reads the table from a spellbook | <https://n-f.pro/tools/lich/> |
+
+### Studio Series
+
+| Plugin | What it does | Page |
+| --- | --- | --- |
+| **VMC-1** | Variable-mu tube compressor (3U), sidechain HPF, mix, linked / dual mono / mid-side, A/B, 25 factory programs | <https://n-f.pro/tools/vmc1/> |
+| **KERF K-808** | Soft clipper (1U) with four circuits, an 808 split band with its own clip, ceiling, auto gain and delta listening, 16 factory programs | <https://n-f.pro/tools/kerf/> |
+
+Versions per plugin are in [`release/catalog.json`](release/catalog.json), changes in [CHANGELOG.md](CHANGELOG.md),
+the story behind them in [DEVLOG.md](DEVLOG.md).
 
 ## CUtTA
 
@@ -69,6 +95,47 @@ Tape delay: every repeat goes through the record head again – darker, thinner 
 - **Display**: drag the board (left/right = time, up/down = feedback). Each repeat makes the planchette jump to the next letter and leaves a fading ghost; the candles flare on the side the echo comes from; the REPEATS view shows the level of every repeat
 - Presets: INIT, SLAPBACK, DOTTED EIGHTHS, WHISPERING WALLS, PING PONG GHOSTS, DUB SPIRITS, WARPED TAPE, CELLAR ECHO, THIN AIR, LONG GOODBYE, VOICES, POSSESSED
 
+## Rot
+
+Bitcrusher / decimator. No oversampling and no lookahead: 0 samples latency, the aliasing of the sample & hold is part of the sound.
+
+- **Bits** 1–16 (continuous), **Quant** linear or mu-law, **Drive**
+- **Rate** (sample & hold) 200 Hz–48 kHz or off, **Jitter**, **Tone** lowpass, **Mix**, **Output**
+- **Display**: a pixel skull resampled like the audio (block height = bit depth, block width = rate, jitter tears rows sideways); drag it: left/right = rate, up/down = bits. Scope shows the staircase
+- Presets: INIT, FRESH CORPSE, ROTTING, TELEPHONE GHOST, GAME OVER, DUST, BONE DUST, GRAVE NOISE, ONE BIT SOUL, PARALLEL ROT, MU DECAY
+
+## Moth
+
+Chorus, flanger and phaser in one unit. Every voice has its own LFO; the dry signal passes with 0 samples latency.
+
+- **Mode** CHORUS / FLANGE / PHASE, **Moths** (voices) 1–6, **Rate** 0.02–10 Hz, **Depth**, **Spread** (stereo)
+- **Feedback** ±95 % with soft saturation, **Mix**, **Output**
+- **Display**: each moth circling the lantern is one voice, its angle is the LFO phase; high feedback pulls them into the flame. Live response plot. Drag the lantern: left/right = rate, up/down = depth
+- Presets: INIT, LANTERN GLOW, MOTH SWARM, WING BEAT, DUSTY WINGS, JET ASH, SINGED, INTO THE FLAME, DUSK PHASE, NIGHT CYCLE, CANDLE FLICKER, DEATHS HEAD
+
+## Obelisk
+
+Drone generator – an instrument: up to 12 voices, 16 chord types.
+
+- **Modes** DRONE (always sounding, MIDI retunes with glide), PLAY (every key plays the chord), LATCH (chord held until the next one)
+- **8 layers**: CORE, SUB, FIFTH, SWARM (wandering partials), WIND, CHOIR (formant vowels), BELLS (modal resonators), SHIMMER
+- **Filter** LP12 / LP24 / BP / HP / NOTCH with resonance, drive, envelope and key tracking
+- **Motion** LFO (sine … chaos, free or host-synced) to cutoff, pan, level and pitch; **Orbit** moves every layer through the stereo field
+- **Unrest** (Lorenz chaos), **Surge** (breathing and swells), **Depth** (darkness, sub, reverb length), **Space** (FDN reverb)
+- **Display**: a monolith on a plain, every layer a glowing crack, every voice a standing stone, the sky glow is the filter; drag the stone: left/right = unrest, up/down = depth
+- 16 factory presets
+
+## Organum
+
+Bone organ – an instrument.
+
+- **9 drawbars** (16' … 1'), voicings CATHEDRAL (pipes with chiff and breath), WHEEL (tonewheels with key click and leakage), REGAL (reeds)
+- Temperaments EQUAL, WERCKMEISTER III, MEANTONE, PYTHAGOREAN; celeste, wind sag, tremulant, percussion, scanner vibrato V1–V3 / C1–C3
+- **Pedal** bourdon 16' / 32' (lowest key or split), **Swell** (also CC11), **Drive**, **Tone**, **Rotor** (horn + drum, Doppler, motor inertia, CC1 = fast), **Nave** reverb
+- User presets (`Documents\n-f.pro\Organum Presets`)
+- **Display**: 25 bone pipes glow and blow dust while they sound, bone drawbar levers, a rose window is the rotor (click = slow / fast), playable keyboard
+- 21 factory presets
+
 ## Omen
 
 Transition FX generator for drops and transitions – an instrument: put it on its own track.
@@ -78,12 +145,61 @@ Transition FX generator for drops and transitions – an instrument: put it on i
   4 / 8 / 16 / 32 bars = locked to the host transport: build-ups *end* on every N-bar boundary, the rest start on it. Follows loops and jumps (starts mid-event); the display and the sky count down to the drop
 - **Gap** off / 1/16 / 1/8 / 1/4 / 1/2: the build-up stops early, the reverb is choked – a real moment of silence – and the slam still lands exactly on the drop
 - **Pitch**, **Range** (sweep in semitones), **Curve** (log … lin … exp), **Noise** (noise / tone balance), **Reso**, **Motion** (rhythmic gate that accelerates into the drop; siren: LFO depth), **Rate** (1/1 … 1/32), **Grit** (anti-aliased saturation), **Width**, **Space** + **Decay** (reverb), **Low / High Cut**, **Slam** (impact at the end of a build-up, at the start of a downlifter), **Output**
-- **ROLL** randomises the sound in musical ranges for the chosen FX type; **DRAG** renders the event (with slam and tail, trimmed, 24-bit WAV at the current tempo) and lets you drag it straight onto a DAW track – a click saves it to `Documents
--f.pro\Omen Renders` and shows it
-- User presets (`SAVE PRESET...` in the preset menu, `Documents
--f.pro\Omen Presets`)
+- **ROLL** randomises the sound in musical ranges for the chosen FX type; **DRAG** renders the event (with slam and tail, trimmed, 24-bit WAV at the current tempo) and lets you drag it straight onto a DAW track – a click saves it to `Documents\n-f.pro\Omen Renders` and shows it
+- User presets (`SAVE PRESET...` in the preset menu, `Documents\n-f.pro\Omen Presets`)
 - **Display**: the lid opens with the sweep, the light inside is the level, every impact slams it shut (dust, shake, lightning), rain sets in when it gets loud; click the coffin to fire, drag it (left/right = curve, up/down = range)
 - Presets: INIT RISER, OPEN THE LID, WHITE NOISE ASCENT, BUILD TO DROP, FALLING ANGEL, DESCENT, COFFIN SLAM, THUNDER, SUB BOOM, GATED GRAVE, REVERSE CYMBAL, SUCKED INTO DARK, AIR RAID, OMEN SIREN, ENDLESS STAIRS, PANIC ROOM, SILENCE BEFORE, TELEPHONE OMEN
+
+## Hydra
+
+Virtual-analog poly synth – an instrument: 8 voices, poly / mono / legato with glide.
+
+- **3 heads** (oscillators): continuous morph sine → triangle → saw → rectangle → pulse, PWM, hard sync, ring and through-zero FM from the previous head, unison 1–16 with detune, spread and blend, **Drift** and **Character** (per-head analog tolerances); **Sever** mutes a head, **Regrow** rolls a new one
+- Sub oscillator, noise (white / pink / brown / crackle), feedback path
+- **Two filters**: ladder 12 / 24, SVF LP / BP / HP / notch / peak, comb and formant; serial, parallel or split
+- Envelopes, LFO, velocity and key tracking, audio-rate filter FM; lookahead safety limiter (1.5 ms, reported to the host)
+- 150 factory presets in six banks, user presets (`Documents\n-f.pro\Hydra Presets`)
+- **Display**: a three-headed serpent – head shape = waveform, jaw = level, FM bites, severed heads fall; the light cone from the cave mouth is the filter
+
+## Lich
+
+Spectral wavetable synth with resynthesis – an instrument.
+
+- Tables up to 256 frames, 13 factory tables; frame interpolation linear or **spectral** (no cancellation between frames)
+- **Spectral section**: formant shift, comb, tilt, blur; **Soul Drain** (temporal smear), **Freeze**, **Scatter**
+- 2 warps per oscillator: bend, sync, fold, formant, mirror, quantize, PWM, FM
+- Unison 1–8, sub, noise, 2 filters, 3 envelopes, 2 LFOs, 4-slot mod matrix; voices run 2× oversampled
+- **Import** any WAV: wavetables are read directly, anything else is resynthesised; **Export** as WAV with `clm ` chunk; draw frames and harmonics in the EDIT page
+- 40 factory presets, user presets and tables (`Documents\n-f.pro\Lich Presets`, `Lich Wavetables`)
+- **Display**: a lich floats above a spellbook – page = frame, runes show the warps; drop a file on the book to resynthesise it
+
+## VMC-1
+
+Variable-mu tube compressor, the first Studio Series unit: a photoreal 3U faceplate with a backlit VU meter.
+
+- Modelled chain: input transformer → 6BC8 remote-cutoff push-pull stage → 6CG7 output stage → output transformer (200 / 600 Ω load); feedback sidechain with a 6AL5 rectifier
+- **Input**, **Attack**, **Recovery**, **Output**, **Impedance**, **Balance** trim
+- **SC HPF** 25–400 Hz, **Mix** (parallel compression, sample-aligned), **Stereo** linked / dual mono / mid-side
+- **A/B** compare, 25 level-matched factory programs, user presets (`Documents\n-f.pro\VMC-1 Presets`)
+- Oversampling follows the host rate (4× up to 60 kHz); latency 67 samples at 48 kHz, reported to the host
+- Measured: soft knee from about −20 dBFS, ratio ~2:1 rising to ~4:1, THD 0.1–0.4 %, alias floor −92 dB at +20 dB drive, bypass and MIX 0 null over the whole band
+
+## KERF K-808
+
+Soft clipper, the second Studio Series unit: a photoreal 1U faceplate with needle meter and LED clip chain.
+
+- **Drive** −12…+24 dB, **Circuit** DIODE / TAPE / TUBE / HARD, **Knee** 0–100 %
+- **808 split** 40–200 Hz: the low band gets its own clip with **Low drive**; the bands sum back sample-exactly
+- **Ceiling** −12…0 dBFS (a lookahead limiter after the downsampling holds the sample peak), **Output** ±12 dB, **Auto gain**, **Mix**, **Delta** (hear only what is clipped)
+- Clip curve at 8× the host rate with ADAA; latency 97 samples at 48 kHz, constant and reported to the host
+- Measured: alias floor ≤ −90 dB at 6 dB into the ceiling for every circuit, CPU about 4 % of one core at 48 kHz stereo
+- A/B, user presets (`Documents\n-f.pro\KERF K-808 Presets`)
+- Presets: INIT, 808 LOUD, 808 TUBE GROWL, 808 SPLIT CLEAN, DRILL SLIDE CLIP, KICK SNAP, SNARE CRACK, DRUM BUS +4, HATS TAME, MIX BUS 2 DB, MASTER TRANSPARENT, MASTER LOUD, STREAMING SAFE, TAPE CRUNCH, PARALLEL SMASH, DELTA CHECK
+
+## n-f.pro Launcher (in development)
+
+`apps/Launcher` is a free desktop app that will install and update every plugin: no backend, no account, no telemetry.
+Right now it is a UI prototype with demo data. Plan and status: [docs/launcher-plan.md](docs/launcher-plan.md).
 
 ## Build
 
@@ -96,25 +212,47 @@ cmake --build build --config Release
 ```
 
 Artefacts: `build/plugins/<Name>/<Name>_artefacts/Release/{VST3,Standalone}/`.
+The release workflow pins the JUCE commit it builds with (`JUCE_COMMIT` in `.github/workflows/release.yml`).
 
 ## Install
 
 Copy `<Name>.vst3` to `C:\Program Files\Common Files\VST3\` and rescan plugins in your DAW.
-Plugins that call `nf_deploy_vst3()` in their CMakeLists (Omen) are copied there and to `%LOCALAPPDATA%\Programs\Common\VST3\` after every build (`-DPLUGINS_DEPLOY_VST3=OFF` turns it off; a folder that cannot be written only warns).
+Plugins that call `nf_deploy_vst3()` in their CMakeLists (Omen, Hydra, Lich, VMC-1, KERF K-808) are copied there and to `%LOCALAPPDATA%\Programs\Common\VST3\` after every build (`-DPLUGINS_DEPLOY_VST3=OFF` turns it off; a folder that cannot be written only warns).
 
 ## Layout
 
 ```
-plugins/CUtTA   gate + limiter
-plugins/Sub     stacked lowpass
-plugins/IronS   de-esser + smack remover
-plugins/Pyre    saturator
-plugins/Seance  tape delay
-plugins/Omen    transition FX generator (instrument)
-shared/dsp      header-only DSP (NoiseGate, LookaheadLimiter, StackedLowpass, DeEsser, Saturator, TapeDelay, Omen, ...)
-shared/pixelui  header-only pixel-art UI framework
-tests/          DSP unit test and UI snapshot tools
+plugins/CUtTA     gate + limiter
+plugins/Sub       stacked lowpass
+plugins/IronS     de-esser + smack remover
+plugins/Pyre      saturator
+plugins/Seance    tape delay
+plugins/Rot       bitcrusher / decimator
+plugins/Moth      chorus / flanger / phaser
+plugins/Obelisk   drone generator (instrument)
+plugins/Organum   organ (instrument)
+plugins/Omen      transition FX generator (instrument)
+plugins/Hydra     virtual-analog synth (instrument)
+plugins/Lich      wavetable synth (instrument)
+plugins/VMC1      Studio Series: variable-mu compressor
+plugins/Kerf      Studio Series: soft clipper
+apps/Launcher     n-f.pro Launcher (UI prototype)
+shared/dsp        header-only DSP (NoiseGate, LookaheadLimiter, Saturator, TapeDelay, Bitcrusher, ModFx, Drone, Organ,
+                  Omen, Hydra, Lich*, VariMu, Clipper, Oversampler, ...)
+shared/pixelui    header-only pixel-art UI framework (Dark Series)
+shared/studioui   photoreal rack UI framework (Studio Series)
+shared/brand      n-f.pro splash screens and sounds
+tests/            DSP unit test (dsp_test) and per-plugin snapshot / render tools
+release/          catalog.json (versions, series, launcher metadata) and the release guide
+tools/release     release tool (packages + signed update manifest)
+docs/             launcher plan
 ```
+
+## Releases
+
+Every plugin has its own version in `release/catalog.json`. Pushing a `release-*` tag runs
+`.github/workflows/release.yml`: it builds every plugin whose version is newer than the published manifest, runs the DSP
+tests and publishes the zips with an Ed25519-signed update manifest. Details: [release/README.md](release/README.md).
 
 ## License
 
@@ -130,4 +268,6 @@ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
   “n-f.pro” or the plugin names as trademarks.
 - VST is a registered trademark of Steinberg Media Technologies GmbH.
 
-Ready-made Windows builds with SHA-256 checksums: [n-f.pro/tools](https://n-f.pro/tools/) and the GitHub releases of this repository.
+Ready-made Windows builds with SHA-256 checksums: [n-f.pro/tools](https://n-f.pro/tools/), the release repository of each
+plugin (for example [niobiumface/kerf-vst](https://github.com/niobiumface/kerf-vst)) and
+[niobiumface/nf-vst-downloads](https://github.com/niobiumface/nf-vst-downloads), which keeps every version.
