@@ -37,6 +37,13 @@ More info and direct downloads: <https://n-f.pro/tools/vst/>
 | **VMC-1** | Variable-mu tube compressor (3U), sidechain HPF, mix, linked / dual mono / mid-side, A/B, 25 factory programs | <https://n-f.pro/tools/vmc1/> |
 | **KERF K-808** | Soft clipper (1U) with four circuits, an 808 split band with its own clip, ceiling, auto gain and delta listening, 16 factory programs | <https://n-f.pro/tools/kerf/> |
 
+### Other n-f.pro plugins
+
+These are built outside this repository and have their own repositories: [Abyss](https://github.com/niobiumface/abyss-vst),
+[Boilin'](https://github.com/niobiumface/Boilin), [Double Up](https://github.com/niobiumface/double-up-vst),
+[Trunk Rattle](https://github.com/niobiumface/trunk-rattle-vst) and [LOFI Maker Pro](https://github.com/niobiumface/lofi-maker-pro-vst).
+Every plugin and every version is collected in [nf-vst-downloads](https://github.com/niobiumface/nf-vst-downloads).
+
 Versions per plugin are in [`release/catalog.json`](release/catalog.json), changes in [CHANGELOG.md](CHANGELOG.md),
 the story behind them in [DEVLOG.md](DEVLOG.md).
 
