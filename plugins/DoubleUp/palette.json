@@ -1,0 +1,325 @@
+{
+  "name": "DOUBLE UP – Variante A (Dark Underground Graffiti Vocal Booth Doubler)",
+  "manufacturer": "n-f.pro",
+  "native_window": [
+    260,
+    200
+  ],
+  "default_scale": 3,
+  "colors": [
+    {
+      "index": 0,
+      "name": "K0",
+      "hex": "#08080A"
+    },
+    {
+      "index": 1,
+      "name": "K1",
+      "hex": "#111216"
+    },
+    {
+      "index": 2,
+      "name": "G0",
+      "hex": "#1A1C22"
+    },
+    {
+      "index": 3,
+      "name": "G1",
+      "hex": "#252830"
+    },
+    {
+      "index": 4,
+      "name": "G2",
+      "hex": "#343843"
+    },
+    {
+      "index": 5,
+      "name": "G3",
+      "hex": "#494E5C"
+    },
+    {
+      "index": 6,
+      "name": "S0",
+      "hex": "#676E7F"
+    },
+    {
+      "index": 7,
+      "name": "S1",
+      "hex": "#9299A8"
+    },
+    {
+      "index": 8,
+      "name": "S2",
+      "hex": "#BCC2CE"
+    },
+    {
+      "index": 9,
+      "name": "W0",
+      "hex": "#C8C2B4"
+    },
+    {
+      "index": 10,
+      "name": "W1",
+      "hex": "#E4DFD3"
+    },
+    {
+      "index": 11,
+      "name": "W2",
+      "hex": "#F6F3EC"
+    },
+    {
+      "index": 12,
+      "name": "A0",
+      "hex": "#4E3814"
+    },
+    {
+      "index": 13,
+      "name": "A1",
+      "hex": "#846022"
+    },
+    {
+      "index": 14,
+      "name": "A2",
+      "hex": "#BD8B34"
+    },
+    {
+      "index": 15,
+      "name": "A3",
+      "hex": "#E6B450"
+    },
+    {
+      "index": 16,
+      "name": "R0",
+      "hex": "#5E1E18"
+    },
+    {
+      "index": 17,
+      "name": "R1",
+      "hex": "#B83B2B"
+    }
+  ],
+  "screen": {
+    "x": 18,
+    "y": 28,
+    "w": 224,
+    "h": 88,
+    "corner_radius": 4
+  },
+  "value_plate": {
+    "x0": 64,
+    "y0": 118,
+    "x1": 195,
+    "y1": 127,
+    "text_color": "#E6B450",
+    "text_y": 120,
+    "format": "Zeigt zuletzt bewegten Parameter (z.B. DOUBLE 75%  WIDTH 80%) oder Status"
+  },
+  "logo_click_rect": {
+    "x0": 48,
+    "y0": 2,
+    "x1": 211,
+    "y1": 25
+  },
+  "booth_trigger_rect": {
+    "x0": 18,
+    "y0": 28,
+    "x1": 241,
+    "y1": 115,
+    "note": "Mausklick in das Vocal-Booth-Fenster triggert eine synthetisierte Vocal-Formant-Testphrase zum sofortigen Vorhoeren"
+  },
+  "controls": {
+    "double": {
+      "center": [
+        31,
+        145
+      ],
+      "sprite_topleft": [
+        20,
+        134
+      ],
+      "size": 24,
+      "strip": "ui/knob_main_strip.png",
+      "frames": 64
+    },
+    "tight": {
+      "center": [
+        71,
+        145
+      ],
+      "sprite_topleft": [
+        60,
+        134
+      ],
+      "size": 24,
+      "strip": "ui/knob_main_strip.png",
+      "frames": 64
+    },
+    "width": {
+      "center": [
+        111,
+        145
+      ],
+      "sprite_topleft": [
+        100,
+        134
+      ],
+      "size": 24,
+      "strip": "ui/knob_main_strip.png",
+      "frames": 64
+    },
+    "voices": {
+      "center": [
+        149,
+        145
+      ],
+      "sprite_topleft": [
+        138,
+        134
+      ],
+      "size": 24,
+      "strip": "ui/knob_main_strip.png",
+      "frames": 64
+    },
+    "tone": {
+      "center": [
+        189,
+        145
+      ],
+      "sprite_topleft": [
+        178,
+        134
+      ],
+      "size": 24,
+      "strip": "ui/knob_main_strip.png",
+      "frames": 64
+    },
+    "air": {
+      "center": [
+        229,
+        145
+      ],
+      "sprite_topleft": [
+        218,
+        134
+      ],
+      "size": 24,
+      "strip": "ui/knob_main_strip.png",
+      "frames": 64
+    },
+    "in": {
+      "center": [
+        22,
+        14
+      ],
+      "sprite_topleft": [
+        16,
+        8
+      ],
+      "size": 14,
+      "strip": "ui/knob_small_strip.png",
+      "frames": 32
+    },
+    "out": {
+      "center": [
+        238,
+        14
+      ],
+      "sprite_topleft": [
+        232,
+        8
+      ],
+      "size": 14,
+      "strip": "ui/knob_small_strip.png",
+      "frames": 32
+    },
+    "oct": {
+      "center": [
+        124,
+        184
+      ],
+      "sprite_topleft": [
+        118,
+        178
+      ],
+      "size": 14,
+      "strip": "ui/knob_small_strip.png",
+      "frames": 32
+    },
+    "mix": {
+      "center": [
+        174,
+        184
+      ],
+      "sprite_topleft": [
+        168,
+        178
+      ],
+      "size": 14,
+      "strip": "ui/knob_small_strip.png",
+      "frames": 32
+    },
+    "mode": {
+      "center": [
+        56,
+        184
+      ],
+      "sprite_topleft": [
+        42,
+        177
+      ],
+      "size": [
+        28,
+        14
+      ],
+      "rap": "ui/mode_rap.png",
+      "rnb": "ui/mode_rnb.png"
+    },
+    "bypass": {
+      "center": [
+        31,
+        122
+      ],
+      "sprite_topleft": [
+        22,
+        117
+      ],
+      "size": [
+        18,
+        10
+      ],
+      "off": "ui/bypass_off.png",
+      "on": "ui/bypass_on.png"
+    }
+  },
+  "animation": {
+    "level_formula": "live_level = round(clamp((double/100.0) * (0.35 + 0.65 * inputEnv), 0.0, 1.0) * 10) -> 0..10 (oder Vorschau beim Drehen)",
+    "fps": 15,
+    "sequence": [
+      0,
+      1,
+      0,
+      2
+    ],
+    "idle_note": "Wenn kein Audio anliegt und seit 0.8s kein Regler bewegt wurde: Ruhe-Level passend zu DOUBLE*0.3 oder 0, Timer gedrosselt/gestoppt"
+  },
+  "mode_fx": {
+    "description": "Dezenter Farb-Shift zwischen RAP (Kreideweiss + warmes Bernstein/Rost) und RNB (kühles Rauch-Silber/Schiefer + sanftes Warmweiss)",
+    "remap": {
+      "RAP": {},
+      "RNB": {
+        "A3": "S2",
+        "A2": "S1",
+        "A1": "S0",
+        "R1": "W1"
+      },
+      "DARK_TONE": {
+        "W2": "W1",
+        "A3": "A2"
+      },
+      "HIGH_AIR": {
+        "W1": "W2",
+        "S1": "W1"
+      }
+    }
+  }
+}

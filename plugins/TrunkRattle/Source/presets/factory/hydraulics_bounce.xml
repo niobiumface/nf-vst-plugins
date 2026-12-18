@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TrunkRattlePreset name="Hydraulics Bounce">
+  <param id="punch" value="85"/>
+  <param id="decay" value="40"/>
+  <param id="drive" value="35"/>
+  <param id="warmth" value="50"/>
+  <param id="tone" value="65"/>
+  <param id="glide" value="15"/>
+  <param id="sub" value="1"/>
+  <param id="compress" value="50"/>
+  <param id="out" value="0"/>
+</TrunkRattlePreset>

@@ -3,7 +3,8 @@
   "repository": "niobiumface/nf-vst-plugins",
   "series": [
     { "id": "dark", "name": "Dark Series", "theme": "pixel", "description": "Dark, animated pixel-art instruments and effects." },
-    { "id": "studio", "name": "Studio Series", "theme": "rack", "description": "Mastering-grade effects as photoreal 19-inch rack units." }
+    { "id": "studio", "name": "Studio Series", "theme": "rack", "description": "Mastering-grade effects as photoreal 19-inch rack units." },
+    { "id": "blank", "name": "Blank Series", "theme": "plain", "description": "Plain panels without a scene, just the controls." }
   ],
   "plugins": [
     { "id": "cutta", "target": "CUtTA", "name": "CUtTA", "pluginCode": "Ctta", "version": "0.1.0", "series": "dark", "type": "effect", "category": "Dynamics", "tags": ["gate", "limiter", "brickwall", "lookahead"], "description": "Noise gate and lookahead brickwall limiter.", "notes": "First launcher release." },
@@ -18,6 +19,10 @@
     { "id": "omen", "target": "Omen", "name": "Omen", "pluginCode": "Omnx", "version": "0.1.0", "series": "dark", "type": "instrument", "category": "Transition FX", "tags": ["riser", "downlifter", "impact", "siren", "shepard", "transition"], "description": "Transition FX generator for risers, impacts and sweeps.", "notes": "First launcher release." },
     { "id": "hydra", "target": "Hydra", "name": "Hydra", "pluginCode": "Hdra", "version": "0.1.0", "series": "dark", "type": "instrument", "category": "Synth", "tags": ["synth", "virtual analog", "poly", "unison", "fm"], "description": "Three-oscillator virtual-analog poly synth.", "notes": "First launcher release." },
     { "id": "lich", "target": "Lich", "name": "Lich", "pluginCode": "Lich", "version": "0.1.0", "series": "dark", "type": "instrument", "category": "Synth", "tags": ["wavetable", "synth", "resynthesis", "spectral"], "description": "Wavetable synth with resynthesis.", "notes": "First launcher release." },
+    { "id": "boilin", "target": "Boilin", "name": "Boilin'", "pluginCode": "Boil", "version": "1.0.0", "series": "dark", "type": "effect", "category": "Saturation", "tags": ["saturator", "glue compressor", "loudness", "clipper"], "description": "Saturation, glue compression and loudness in one HEAT knob.", "notes": "Source moved into this repository." },
+    { "id": "doubleup", "target": "DoubleUp", "name": "Double Up", "pluginCode": "Dbup", "version": "1.0.0", "series": "dark", "type": "effect", "category": "Vocal", "tags": ["doubler", "vocal", "stack", "zero latency", "de-esser"], "description": "Zero-latency vocal doubler and stack for rap and R&B.", "notes": "Source moved into this repository." },
+    { "id": "trunkrattle", "target": "TrunkRattle", "name": "Trunk Rattle", "pluginCode": "Trkl", "version": "1.0.0", "series": "dark", "type": "instrument", "category": "Synth", "tags": ["808", "bass", "sub", "glide", "synth"], "description": "Monophonic 808 bass synth with punch, sub octave and glide.", "notes": "Source moved into this repository." },
+    { "id": "lofimaker", "target": "LofiMaker", "name": "LOFI Maker Pro", "pluginCode": "LF01", "version": "1.0.2", "series": "blank", "type": "effect", "category": "Distortion", "tags": ["lo-fi", "bitcrusher", "tape", "vinyl", "wow", "flutter"], "description": "Bitcrusher, sample-rate reducer, tape saturation and vinyl noise.", "notes": "Source moved into this repository." },
     { "id": "vmc1", "target": "VMC1", "name": "VMC-1", "pluginCode": "Vmc1", "version": "0.1.0", "series": "studio", "type": "effect", "category": "Dynamics", "tags": ["compressor", "vari-mu", "tube", "mastering", "bus"], "description": "Variable-mu tube compressor.", "notes": "First launcher release." },
     { "id": "kerf", "target": "Kerf", "name": "KERF K-808", "pluginCode": "Kerf", "version": "0.1.0", "series": "studio", "type": "effect", "category": "Saturation", "tags": ["clipper", "soft clipper", "808", "loudness", "mastering", "drums"], "description": "Soft clipper with an 808 split band and delta listening.", "notes": "First version." }
   ]

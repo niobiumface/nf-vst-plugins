@@ -1,0 +1,293 @@
+{
+  "name": "Trunk Rattle – Konzept A (90s West Coast Lowrider 808)",
+  "native_window": [
+    260,
+    200
+  ],
+  "default_scale": 3,
+  "colors": [
+    {
+      "index": 0,
+      "name": "K0",
+      "hex": "#07050C"
+    },
+    {
+      "index": 1,
+      "name": "K1",
+      "hex": "#120E1C"
+    },
+    {
+      "index": 2,
+      "name": "V0",
+      "hex": "#1B1330"
+    },
+    {
+      "index": 3,
+      "name": "V1",
+      "hex": "#291C46"
+    },
+    {
+      "index": 4,
+      "name": "V2",
+      "hex": "#3B2863"
+    },
+    {
+      "index": 5,
+      "name": "V3",
+      "hex": "#533886"
+    },
+    {
+      "index": 6,
+      "name": "V4",
+      "hex": "#724FB0"
+    },
+    {
+      "index": 7,
+      "name": "M1",
+      "hex": "#8E247D"
+    },
+    {
+      "index": 8,
+      "name": "M2",
+      "hex": "#D442B5"
+    },
+    {
+      "index": 9,
+      "name": "G0",
+      "hex": "#4A320A"
+    },
+    {
+      "index": 10,
+      "name": "G1",
+      "hex": "#875E16"
+    },
+    {
+      "index": 11,
+      "name": "G2",
+      "hex": "#C89328"
+    },
+    {
+      "index": 12,
+      "name": "G3",
+      "hex": "#F5C84C"
+    },
+    {
+      "index": 13,
+      "name": "S0",
+      "hex": "#444857"
+    },
+    {
+      "index": 14,
+      "name": "S1",
+      "hex": "#858C9E"
+    },
+    {
+      "index": 15,
+      "name": "S2",
+      "hex": "#DCE2F0"
+    },
+    {
+      "index": 16,
+      "name": "R1",
+      "hex": "#8F1622"
+    },
+    {
+      "index": 17,
+      "name": "R2",
+      "hex": "#EE2C3C"
+    },
+    {
+      "index": 18,
+      "name": "E1",
+      "hex": "#28D864"
+    },
+    {
+      "index": 19,
+      "name": "C2",
+      "hex": "#3CE2F2"
+    }
+  ],
+  "screen": {
+    "x": 18,
+    "y": 28,
+    "w": 224,
+    "h": 88,
+    "corner_radius": 4
+  },
+  "value_plate": {
+    "x0": 64,
+    "y0": 118,
+    "x1": 195,
+    "y1": 127,
+    "text_color": "#3CE2F2",
+    "text_y": 120,
+    "format": "Zeigt zuletzt bewegten Parameter (z.B. PUNCH 70%) oder gespielte MIDI-Note (z.B. NOTE C1  55HZ)"
+  },
+  "logo_click_rect": {
+    "x0": 44,
+    "y0": 3,
+    "x1": 215,
+    "y1": 25
+  },
+  "subwoofer_trigger_rect": {
+    "x0": 18,
+    "y0": 28,
+    "x1": 241,
+    "y1": 115,
+    "note": "Mausklick in das Kofferraum-Fenster triggert eine Test-808-Note (C1, MIDI 36, Velocity 110)"
+  },
+  "controls": {
+    "punch": {
+      "center": [
+        31,
+        145
+      ],
+      "sprite_topleft": [
+        20,
+        134
+      ],
+      "size": 24,
+      "strip": "ui/knob_gold_strip.png",
+      "frames": 64
+    },
+    "decay": {
+      "center": [
+        71,
+        145
+      ],
+      "sprite_topleft": [
+        60,
+        134
+      ],
+      "size": 24,
+      "strip": "ui/knob_gold_strip.png",
+      "frames": 64
+    },
+    "drive": {
+      "center": [
+        111,
+        145
+      ],
+      "sprite_topleft": [
+        100,
+        134
+      ],
+      "size": 24,
+      "strip": "ui/knob_gold_strip.png",
+      "frames": 64
+    },
+    "warmth": {
+      "center": [
+        149,
+        145
+      ],
+      "sprite_topleft": [
+        138,
+        134
+      ],
+      "size": 24,
+      "strip": "ui/knob_gold_strip.png",
+      "frames": 64
+    },
+    "tone": {
+      "center": [
+        189,
+        145
+      ],
+      "sprite_topleft": [
+        178,
+        134
+      ],
+      "size": 24,
+      "strip": "ui/knob_gold_strip.png",
+      "frames": 64
+    },
+    "glide": {
+      "center": [
+        229,
+        145
+      ],
+      "sprite_topleft": [
+        218,
+        134
+      ],
+      "size": 24,
+      "strip": "ui/knob_gold_strip.png",
+      "frames": 64
+    },
+    "compress": {
+      "center": [
+        162,
+        184
+      ],
+      "sprite_topleft": [
+        156,
+        178
+      ],
+      "size": 14,
+      "strip": "ui/knob_small_strip.png",
+      "frames": 32
+    },
+    "out": {
+      "center": [
+        232,
+        184
+      ],
+      "sprite_topleft": [
+        226,
+        178
+      ],
+      "size": 14,
+      "strip": "ui/knob_small_strip.png",
+      "frames": 32
+    },
+    "sub": {
+      "center": [
+        74,
+        184
+      ],
+      "sprite_topleft": [
+        64,
+        177
+      ],
+      "size": [
+        20,
+        14
+      ],
+      "off": "ui/sub_off.png",
+      "on": "ui/sub_on.png"
+    }
+  },
+  "animation": {
+    "level_formula": "live_level = round(clamp(env * (0.6 + 0.4 * max(punch, drive)), 0.0, 1.0) * 10) -> 0..10",
+    "fps": 15,
+    "sequence": [
+      0,
+      1,
+      0,
+      2
+    ],
+    "idle_note": "Wenn keine MIDI-Note aktiv ist und seit 0.8s kein Regler bewegt wurde: Level 0, Frame 0, Timer gestoppt (0% CPU)"
+  },
+  "warmth_fx": {
+    "stage_from_warmth": "stage = round(WARMTH * 3 / 100) -> 0..3 (0=Cool Cyan, 1=Classic Lowrider Purple/Gold, 2=Warm Gold/Magenta, 3=Hot Amber/Red)",
+    "remap": {
+      "0": {
+        "M2": "C2",
+        "M1": "V3"
+      },
+      "1": {},
+      "2": {
+        "V4": "M2",
+        "M1": "G1",
+        "M2": "G3"
+      },
+      "3": {
+        "M1": "R1",
+        "M2": "R2",
+        "V3": "M1",
+        "V4": "G2"
+      }
+    }
+  }
+}

@@ -1,10 +1,11 @@
 # n-f.pro VST plugins
 
-Free audio plugins (VST3 + Standalone, Windows x64) built with **JUCE + CMake + MSVC**, in two series:
+Free audio plugins (VST3 + Standalone, Windows x64) built with **JUCE + CMake + MSVC**, in three series:
 
 - **Dark Series** – instruments and effects in one look: dark, modern pixel art with animations (`shared/pixelui`).
 - **Studio Series** – mastering-grade effects as photoreal 19" rack units (`shared/studioui`), double-precision DSP,
   low aliasing and lean CPU.
+- **Blank Series** – plain panels without a scene, just the controls.
 
 More info and direct downloads: <https://n-f.pro/tools/vst/>
 
@@ -37,18 +38,28 @@ More info and direct downloads: <https://n-f.pro/tools/vst/>
 | **VMC-1** | Variable-mu tube compressor (3U), sidechain HPF, mix, linked / dual mono / mid-side, A/B, 25 factory programs | <https://n-f.pro/tools/vmc1/> |
 | **KERF K-808** | Soft clipper (1U) with four circuits, an 808 split band with its own clip, ceiling, auto gain and delta listening, 16 factory programs | <https://n-f.pro/tools/kerf/> |
 
+### Dark Series – with their own UI code
+
+Boilin', Double Up and Trunk Rattle were built in their own source trees on JUCE 8 and now live here
+(`plugins/Boilin`, `plugins/DoubleUp`, `plugins/TrunkRattle`). They keep their own pixel UI code instead of `shared/pixelui`,
+their plugin codes and their static MSVC runtime. Downloads, checksums and every version stay in their release repositories.
+
+| Plugin | What it does | Releases | Page |
+| --- | --- | --- | --- |
+| **Boilin'** | Saturation, glue compression and loudness in one HEAT knob, COLOR picks the flame, 10 factory presets; a pot of water on a gas stove | [Boilin](https://github.com/niobiumface/Boilin) | <https://n-f.pro/tools/boilin/> |
+| **Double Up** | Zero-latency vocal doubler and stack for rap and R&B: 1/2/4 voices, transient tightening, octave layer, de-essed AIR, 12 factory presets; a graffiti vocal booth | [double-up-vst](https://github.com/niobiumface/double-up-vst) | <https://n-f.pro/tools/double-up/> |
+| **Trunk Rattle** | Monophonic 808 synth (instrument) with PUNCH pitch drop, SUB octave, oversampled DRIVE and GLIDE, 12 factory presets; a lowrider trunk | [trunk-rattle-vst](https://github.com/niobiumface/trunk-rattle-vst) | <https://n-f.pro/tools/trunk-rattle/> |
+
+### Blank Series
+
+| Plugin | What it does | Releases | Page |
+| --- | --- | --- | --- |
+| **LOFI Maker Pro** | The first n-f.pro plugin: bitcrusher, sample-rate reducer, tape saturation with wow and flutter, and vinyl noise on a plain panel (`plugins/LofiMaker`) | [lofi-maker-pro-vst](https://github.com/niobiumface/lofi-maker-pro-vst) | <https://n-f.pro/tools/lofi-maker-pro/> |
+
 ### Other n-f.pro plugins
 
-These are built outside this repository. Each has its own repository with downloads, checksums and every version;
-screenshots are in [Other n-f.pro plugins – screenshots](#other-n-fpro-plugins--screenshots) below.
-
-| Plugin | What it does | Repository | Page |
-| --- | --- | --- | --- |
-| **Abyss** | Dark sub-octaver: DEPTH puts one and two octaves under the signal while the top end closes in, PRESSURE adds compression and drive; a pixel-art arcade cabinet | [abyss-vst](https://github.com/niobiumface/abyss-vst) | <https://n-f.pro/tools/abyss/> |
-| **Boilin'** | Saturation, glue compression and loudness in one HEAT knob, COLOR picks the flame; a pot of water on a gas stove | [Boilin](https://github.com/niobiumface/Boilin) | <https://n-f.pro/tools/boilin/> |
-| **Double Up** | Zero-latency vocal doubler and stack for rap and R&B: 1/2/4 voices, transient tightening, octave layer, de-essed AIR; a graffiti vocal booth | [double-up-vst](https://github.com/niobiumface/double-up-vst) | <https://n-f.pro/tools/double-up/> |
-| **Trunk Rattle** | Monophonic 808 synth (instrument) with PUNCH pitch drop, SUB octave, oversampled DRIVE and GLIDE; a lowrider trunk | [trunk-rattle-vst](https://github.com/niobiumface/trunk-rattle-vst) | <https://n-f.pro/tools/trunk-rattle/> |
-| **LOFI Maker Pro** | Bitcrusher, sample-rate reducer, tape saturation with wow and flutter, and vinyl noise | [lofi-maker-pro-vst](https://github.com/niobiumface/lofi-maker-pro-vst) | <https://n-f.pro/tools/lofi-maker-pro/> |
+Abyss is built in its own repository, source included: [abyss-vst](https://github.com/niobiumface/abyss-vst) ·
+<https://n-f.pro/tools/abyss/>. Screenshot: [Abyss](#abyss) below.
 Every plugin and every version is collected in [nf-vst-downloads](https://github.com/niobiumface/nf-vst-downloads).
 
 Versions per plugin are in [`release/catalog.json`](release/catalog.json), changes in [CHANGELOG.md](CHANGELOG.md),
@@ -238,39 +249,47 @@ Soft clipper, the second Studio Series unit: a photoreal 1U faceplate with needl
 - A/B, user presets (`Documents\n-f.pro\KERF K-808 Presets`)
 - Presets: INIT, 808 LOUD, 808 TUBE GROWL, 808 SPLIT CLEAN, DRILL SLIDE CLIP, KICK SNAP, SNARE CRACK, DRUM BUS +4, HATS TAME, MIX BUS 2 DB, MASTER TRANSPARENT, MASTER LOUD, STREAMING SAFE, TAPE CRUNCH, PARALLEL SMASH, DELTA CHECK
 
-## Other n-f.pro plugins – screenshots
-
-Built outside this repository; details, downloads and source (where public) are in their own repositories.
-
-### Abyss
-
-<img src="docs/screenshots/abyss.png" alt="Abyss plugin window" width="720">
-
-[abyss-vst](https://github.com/niobiumface/abyss-vst) · <https://n-f.pro/tools/abyss/>
-
-### Boilin'
+## Boilin'
 
 <img src="docs/screenshots/boilin.png" alt="Boilin' plugin window, HEAT at 100 %" width="720">
 
-[Boilin](https://github.com/niobiumface/Boilin) · <https://n-f.pro/tools/boilin/>
+One-knob loudness: HEAT drives an asymmetric waveshaper, a glue compressor and makeup gain at once, COLOR tilts the tone
+and blends even and odd harmonics. Source `plugins/Boilin` (own pixel UI, 11 HEAT stages × 3 frames, 3 skins), tests
+`BoilinTests`, benchmark `BoilinBench`. Releases: [Boilin](https://github.com/niobiumface/Boilin) ·
+<https://n-f.pro/tools/boilin/>
 
-### Double Up
+## Double Up
 
 <img src="docs/screenshots/doubleup.png" alt="Double Up plugin window" width="720">
 
+Zero-latency vocal doubler: up to four voices with fractional delays, micro-pitch and humanize LFOs, syllable-tracking
+TIGHT, AIR de-esser + shelf, OCT layer, RAP / RNB voicing; click the booth for the built-in test phrase. Source
+`plugins/DoubleUp`, tests `DoubleUpTests`, benchmark `DoubleUpBench`. Releases:
 [double-up-vst](https://github.com/niobiumface/double-up-vst) · <https://n-f.pro/tools/double-up/>
 
-### Trunk Rattle
+## Trunk Rattle
 
 <img src="docs/screenshots/trunkrattle.png" alt="Trunk Rattle plugin window" width="720">
 
+Monophonic 808 instrument: bridged-T oscillator, SUB octave, PUNCH pitch drop, DECAY, legato GLIDE, WARMTH, oversampled
+DRIVE, TONE filter, COMPRESS and a safety limiter; click the woofers to trigger C1. Source `plugins/TrunkRattle`, tests
+`TrunkRattleTests`, benchmark `TrunkRattleBench`. Releases:
 [trunk-rattle-vst](https://github.com/niobiumface/trunk-rattle-vst) · <https://n-f.pro/tools/trunk-rattle/>
 
-### LOFI Maker Pro
+## LOFI Maker Pro
 
 <img src="docs/screenshots/lofimakerpro.webp" alt="LOFI Maker Pro plugin window" width="720">
 
+Bitcrusher, sample-rate reducer, filters, tape wobble and vinyl noise on a plain panel. Source `plugins/LofiMaker`
+(target and binary name `LofiMaker`, vendor name `LofiStudio` as in every published version). Releases:
 [lofi-maker-pro-vst](https://github.com/niobiumface/lofi-maker-pro-vst) · <https://n-f.pro/tools/lofi-maker-pro/>
+
+## Abyss
+
+<img src="docs/screenshots/abyss.png" alt="Abyss plugin window" width="720">
+
+Built in its own repository, source included: [abyss-vst](https://github.com/niobiumface/abyss-vst) ·
+<https://n-f.pro/tools/abyss/>
 
 ## n-f.pro Launcher (in development)
 
@@ -310,6 +329,10 @@ plugins/Organum   organ (instrument)
 plugins/Omen      transition FX generator (instrument)
 plugins/Hydra     virtual-analog synth (instrument)
 plugins/Lich      wavetable synth (instrument)
+plugins/Boilin    saturator / glue / loudness (own pixel UI)
+plugins/DoubleUp  vocal doubler (own pixel UI)
+plugins/TrunkRattle  808 synth (instrument, own pixel UI)
+plugins/LofiMaker Blank Series: LOFI Maker Pro
 plugins/VMC1      Studio Series: variable-mu compressor
 plugins/Kerf      Studio Series: soft clipper
 apps/Launcher     n-f.pro Launcher (UI prototype)

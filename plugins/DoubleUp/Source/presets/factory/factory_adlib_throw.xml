@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<preset name="Ad-Lib Throw" killDry="0">
+  <param id="double" value="90"/>
+  <param id="tight" value="25"/>
+  <param id="width" value="100"/>
+  <param id="voices" value="75"/>
+  <param id="tone" value="68"/>
+  <param id="air" value="55"/>
+  <param id="mode" value="0"/>
+  <param id="oct" value="-30"/>
+  <param id="mix" value="85"/>
+  <param id="in" value="0"/>
+  <param id="out" value="0"/>
+</preset>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TrunkRattlePreset name="Warm Tape 808">
+  <param id="punch" value="60"/>
+  <param id="decay" value="58"/>
+  <param id="drive" value="18"/>
+  <param id="warmth" value="95"/>
+  <param id="tone" value="48"/>
+  <param id="glide" value="25"/>
+  <param id="sub" value="1"/>
+  <param id="compress" value="40"/>
+  <param id="out" value="0"/>
+</TrunkRattlePreset>

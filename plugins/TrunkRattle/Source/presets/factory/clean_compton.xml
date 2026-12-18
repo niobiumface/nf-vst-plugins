@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TrunkRattlePreset name="Clean Compton">
+  <param id="punch" value="50"/>
+  <param id="decay" value="50"/>
+  <param id="drive" value="0"/>
+  <param id="warmth" value="25"/>
+  <param id="tone" value="40"/>
+  <param id="glide" value="15"/>
+  <param id="sub" value="1"/>
+  <param id="compress" value="25"/>
+  <param id="out" value="1"/>
+</TrunkRattlePreset>

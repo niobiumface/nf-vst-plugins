@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<preset name="Velvet Harmonies" killDry="0">
+  <param id="double" value="80"/>
+  <param id="tight" value="30"/>
+  <param id="width" value="95"/>
+  <param id="voices" value="100"/>
+  <param id="tone" value="52"/>
+  <param id="air" value="82"/>
+  <param id="mode" value="1"/>
+  <param id="oct" value="45"/>
+  <param id="mix" value="100"/>
+  <param id="in" value="0"/>
+  <param id="out" value="0"/>
+</preset>

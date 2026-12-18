@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TrunkRattlePreset name="Clipped Trunk">
+  <param id="punch" value="80"/>
+  <param id="decay" value="60"/>
+  <param id="drive" value="85"/>
+  <param id="warmth" value="65"/>
+  <param id="tone" value="80"/>
+  <param id="glide" value="25"/>
+  <param id="sub" value="1"/>
+  <param id="compress" value="60"/>
+  <param id="out" value="-1.5"/>
+</TrunkRattlePreset>

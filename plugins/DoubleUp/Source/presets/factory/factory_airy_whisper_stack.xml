@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<preset name="Airy Whisper Stack" killDry="0">
+  <param id="double" value="68"/>
+  <param id="tight" value="48"/>
+  <param id="width" value="88"/>
+  <param id="voices" value="80"/>
+  <param id="tone" value="65"/>
+  <param id="air" value="95"/>
+  <param id="mode" value="1"/>
+  <param id="oct" value="35"/>
+  <param id="mix" value="100"/>
+  <param id="in" value="0"/>
+  <param id="out" value="0"/>
+</preset>

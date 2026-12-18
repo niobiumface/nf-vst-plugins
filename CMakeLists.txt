@@ -66,6 +66,14 @@ add_subdirectory(plugins/Omen)
 add_subdirectory(plugins/Hydra)
 add_subdirectory(plugins/Lich)
 
+# Dark Series plugins with their own pixel UI code (moved here from their own source trees)
+add_subdirectory(plugins/Boilin)
+add_subdirectory(plugins/DoubleUp)
+add_subdirectory(plugins/TrunkRattle)
+
+# Blank Series (plain panel, no scene)
+add_subdirectory(plugins/LofiMaker)
+
 # Studio Series (photoreal rack units, effects only)
 add_subdirectory(plugins/VMC1)
 add_subdirectory(plugins/Kerf)

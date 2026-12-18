@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<preset name="Wide Hook Stack" killDry="0">
+  <param id="double" value="85"/>
+  <param id="tight" value="60"/>
+  <param id="width" value="100"/>
+  <param id="voices" value="90"/>
+  <param id="tone" value="62"/>
+  <param id="air" value="65"/>
+  <param id="mode" value="0"/>
+  <param id="oct" value="18"/>
+  <param id="mix" value="100"/>
+  <param id="in" value="0"/>
+  <param id="out" value="0"/>
+</preset>

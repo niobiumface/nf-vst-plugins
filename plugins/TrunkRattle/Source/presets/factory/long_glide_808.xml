@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TrunkRattlePreset name="Long Glide 808">
+  <param id="punch" value="55"/>
+  <param id="decay" value="88"/>
+  <param id="drive" value="30"/>
+  <param id="warmth" value="55"/>
+  <param id="tone" value="60"/>
+  <param id="glide" value="75"/>
+  <param id="sub" value="1"/>
+  <param id="compress" value="45"/>
+  <param id="out" value="0"/>
+</TrunkRattlePreset>

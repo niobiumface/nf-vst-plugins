@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TrunkRattlePreset name="Sub Woofer Test">
+  <param id="punch" value="20"/>
+  <param id="decay" value="95"/>
+  <param id="drive" value="10"/>
+  <param id="warmth" value="60"/>
+  <param id="tone" value="25"/>
+  <param id="glide" value="0"/>
+  <param id="sub" value="1"/>
+  <param id="compress" value="50"/>
+  <param id="out" value="0"/>
+</TrunkRattlePreset>

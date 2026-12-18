@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TrunkRattlePreset name="Short Spinz">
+  <param id="punch" value="75"/>
+  <param id="decay" value="22"/>
+  <param id="drive" value="20"/>
+  <param id="warmth" value="30"/>
+  <param id="tone" value="70"/>
+  <param id="glide" value="10"/>
+  <param id="sub" value="0"/>
+  <param id="compress" value="40"/>
+  <param id="out" value="0"/>
+</TrunkRattlePreset>

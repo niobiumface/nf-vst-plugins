@@ -1,0 +1,94 @@
+{
+ "roles": {
+  "wall1": "#306230",
+  "wall2": "#306230",
+  "wall3": "#0F380F",
+  "grout": "#0F380F",
+  "shelf": "#0F380F",
+  "shelf_d": "#0F380F",
+  "jar1": "#8BAC0F",
+  "jar2": "#9BBC0F",
+  "jar3": "#8BAC0F",
+  "lid": "#0F380F",
+  "glass": "#9BBC0F",
+  "stove": "#0F380F",
+  "stove_l": "#306230",
+  "stove_d": "#0F380F",
+  "stove_dd": "#0F380F",
+  "front": "#8BAC0F",
+  "front_l": "#9BBC0F",
+  "chrome": "#306230",
+  "burner": "#0F380F",
+  "burner_l": "#306230",
+  "grate": "#0F380F",
+  "outline": "#0F380F",
+  "pot_dd": "#0F380F",
+  "pot_d": "#306230",
+  "pot": "#8BAC0F",
+  "pot_l": "#9BBC0F",
+  "pot_hl": "#9BBC0F",
+  "inner": "#0F380F",
+  "water_d": "#306230",
+  "water": "#8BAC0F",
+  "water_l": "#9BBC0F",
+  "bubble": "#9BBC0F",
+  "steam0": "#8BAC0F",
+  "steam1": "#9BBC0F",
+  "steam2": "#9BBC0F",
+  "F0": "#9BBC0F",
+  "F1": "#9BBC0F",
+  "F2": "#9BBC0F",
+  "F3": "#8BAC0F",
+  "F4": "#9BBC0F",
+  "glow": "#306230",
+  "flame_outline": "#0F380F",
+  "panel": "#8BAC0F",
+  "panel_l": "#9BBC0F",
+  "panel_d": "#306230",
+  "text": "#0F380F",
+  "text2": "#0F380F",
+  "tick": "#0F380F"
+ },
+ "color_palettes": {
+  "0": [
+   "#2B1A10",
+   "#7A3E1E",
+   "#D88A3A",
+   "#F8D8A0"
+  ],
+  "50": [
+   "#0F380F",
+   "#306230",
+   "#8BAC0F",
+   "#9BBC0F"
+  ],
+  "100": [
+   "#0E1A3A",
+   "#2E5A9A",
+   "#7EB6E8",
+   "#E0F4FF"
+  ]
+ },
+ "zones": {
+  "flames": {
+   "x": [
+    98,
+    142
+   ],
+   "y": [
+    78,
+    86
+   ]
+  },
+  "steam_max_y": 42,
+  "scene": [
+   240,
+   124
+  ],
+  "window": [
+   240,
+   186
+  ],
+  "scene_offset_y": 20
+ }
+}

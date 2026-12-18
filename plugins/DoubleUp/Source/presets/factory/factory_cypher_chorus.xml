@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<preset name="Cypher Chorus" killDry="0">
+  <param id="double" value="88"/>
+  <param id="tight" value="35"/>
+  <param id="width" value="92"/>
+  <param id="voices" value="95"/>
+  <param id="tone" value="55"/>
+  <param id="air" value="60"/>
+  <param id="mode" value="0"/>
+  <param id="oct" value="-20"/>
+  <param id="mix" value="100"/>
+  <param id="in" value="0"/>
+  <param id="out" value="0"/>
+</preset>

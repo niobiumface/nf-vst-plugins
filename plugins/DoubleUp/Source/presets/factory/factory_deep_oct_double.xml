@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<preset name="Deep Oct Double" killDry="0">
+  <param id="double" value="75"/>
+  <param id="tight" value="75"/>
+  <param id="width" value="70"/>
+  <param id="voices" value="50"/>
+  <param id="tone" value="35"/>
+  <param id="air" value="30"/>
+  <param id="mode" value="0"/>
+  <param id="oct" value="-75"/>
+  <param id="mix" value="100"/>
+  <param id="in" value="0"/>
+  <param id="out" value="0"/>
+</preset>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TrunkRattlePreset name="Drill Slide">
+  <param id="punch" value="82"/>
+  <param id="decay" value="62"/>
+  <param id="drive" value="52"/>
+  <param id="warmth" value="40"/>
+  <param id="tone" value="78"/>
+  <param id="glide" value="68"/>
+  <param id="sub" value="0"/>
+  <param id="compress" value="50"/>
+  <param id="out" value="0"/>
+</TrunkRattlePreset>

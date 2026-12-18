@@ -6,6 +6,21 @@ All notable changes to the n-f.pro plugins are listed here, newest first. The fo
 
 ## 2026-12-18
 
+### Boilin', Double Up, Trunk Rattle and LOFI Maker Pro moved into this repository
+
+The source of four plugins that were built in their own source trees is now public here under the AGPL-3.0:
+`plugins/Boilin`, `plugins/DoubleUp`, `plugins/TrunkRattle` and `plugins/LofiMaker` (LOFI Maker Pro, Blank Series).
+Their versions are unchanged (Boilin' 1.0.0, Double Up 1.0.0, Trunk Rattle 1.0.0, LOFI Maker Pro 1.0.2); no new
+release. Downloads stay in their release repositories.
+
+#### Added
+- The four plugins in the root `CMakeLists.txt` and in `release/catalog.json`, plus the `blank` series.
+- Their own tests (`BoilinTests`, `DoubleUpTests`, `TrunkRattleTests`) and benchmarks.
+
+#### Changed
+- Built with this repository's JUCE 9 instead of a FetchContent copy of JUCE 8; versions come from the catalog,
+  plugin codes, parameter IDs and product names stay as published.
+
 ### KERF K-808 0.1.0 (Studio Series)
 
 First public version, released 2026-12-18 as an unsigned Windows build on [n-f.pro/tools/kerf](https://n-f.pro/tools/kerf/)

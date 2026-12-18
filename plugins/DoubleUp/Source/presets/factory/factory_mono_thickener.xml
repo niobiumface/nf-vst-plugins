@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<preset name="Mono Thickener" killDry="0">
+  <param id="double" value="60"/>
+  <param id="tight" value="85"/>
+  <param id="width" value="0"/>
+  <param id="voices" value="15"/>
+  <param id="tone" value="46"/>
+  <param id="air" value="35"/>
+  <param id="mode" value="0"/>
+  <param id="oct" value="0"/>
+  <param id="mix" value="100"/>
+  <param id="in" value="0"/>
+  <param id="out" value="0"/>
+</preset>

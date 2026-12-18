@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TrunkRattlePreset name="Crenshaw Sub">
+  <param id="punch" value="65"/>
+  <param id="decay" value="55"/>
+  <param id="drive" value="25"/>
+  <param id="warmth" value="45"/>
+  <param id="tone" value="55"/>
+  <param id="glide" value="20"/>
+  <param id="sub" value="1"/>
+  <param id="compress" value="35"/>
+  <param id="out" value="0"/>
+</TrunkRattlePreset>

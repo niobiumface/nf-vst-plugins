@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<preset name="Late Night R&B" killDry="0">
+  <param id="double" value="72"/>
+  <param id="tight" value="42"/>
+  <param id="width" value="90"/>
+  <param id="voices" value="85"/>
+  <param id="tone" value="48"/>
+  <param id="air" value="75"/>
+  <param id="mode" value="1"/>
+  <param id="oct" value="22"/>
+  <param id="mix" value="100"/>
+  <param id="in" value="0"/>
+  <param id="out" value="0"/>
+</preset>

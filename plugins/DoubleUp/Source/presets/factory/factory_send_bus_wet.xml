@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<preset name="Send Bus 100% Wet" killDry="1">
+  <param id="double" value="100"/>
+  <param id="tight" value="62"/>
+  <param id="width" value="95"/>
+  <param id="voices" value="85"/>
+  <param id="tone" value="55"/>
+  <param id="air" value="60"/>
+  <param id="mode" value="1"/>
+  <param id="oct" value="0"/>
+  <param id="mix" value="100"/>
+  <param id="in" value="0"/>
+  <param id="out" value="0"/>
+</preset>
