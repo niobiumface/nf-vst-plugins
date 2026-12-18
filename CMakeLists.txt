@@ -52,6 +52,10 @@ target_include_directories(sharedsp INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/shared
 add_executable(dsp_test tests/dsp_test.cpp)
 target_link_libraries(dsp_test PRIVATE sharedsp)
 
+# LAMINA PL-1 plate reverb, phase-1 prototype of the plate model (no JUCE): measurements, CPU, listening WAVs
+add_executable(lamina_proto tests/lamina_proto.cpp)
+target_link_libraries(lamina_proto PRIVATE sharedsp)
+
 # Plugins
 add_subdirectory(plugins/CUtTA)
 add_subdirectory(plugins/Sub)

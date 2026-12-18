@@ -1,5 +1,19 @@
 # Devlog
 
+## 2026-12-18 – LAMINA PL-1: phase-1 plate prototype
+
+**Status:** prototype of the plate model only (`shared/dsp/Plate.h`, `tests/lamina_proto.cpp`). No plugin, no UI, no
+drive / UNMASK / THROW yet. Waiting for the listening test (gate 1).
+
+- Hybrid plate: modal bank (Kirchhoff bending + tension, simply supported, driver and two pickups weighted by the mode
+  shapes) below 1.2 kHz (ECO) or 2.4 kHz (HQ), 8-line FDN above. The modal bank runs at fs / D (D = floor(fs / 4 fTop))
+  between Kaiser polyphase filters, four modes per SIMD step.
+- STEEL 2 x 1 m: 1473 modes (ECO), 3023 (HQ). T60 at DECAY 2.2 s: 2.2-2.3 s to 1 kHz, 1.9 s at 4 kHz, 1.5 s at 8 kHz.
+  Echo density 0.96-1.0 at 50 ms. L/R correlation 0.0.
+- Moving the pickups changes the onset colour by 4-7 dB RMS (1/12 octave) at equal overall level.
+- CPU at 48 kHz, cloud Xeon 2.3 GHz, SSE2 build: ECO 1.1 %, HQ 3.1 % (3.4 % while pickups move every block).
+  AVX2 build: ECO 0.9 %, HQ 1.8 %. Still to do: sleeping when silent, measurement on the Windows build.
+
 ## 2026-11-23 – VMC-1: from good numbers to a release gate
 
 **Status:** VMC-1 passes our own 39-point audit and pluginval at strictness 10. It has not yet been tested in real DAWs,
