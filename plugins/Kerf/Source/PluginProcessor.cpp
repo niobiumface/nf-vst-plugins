@@ -400,6 +400,15 @@ void KerfProcessor::setStateInformation (const void* data, int size)
         if (xml->hasTagName (apvts.state.getType()))
         {
             apvts.replaceState (juce::ValueTree::fromXml (*xml));
+            // replaceState only pushes values that differ in the tree: a bool can still hold a raw 0.33 while the tree
+            // says 0 (pluginval "not restored on setStateInformation"), so set every parameter from the tree explicitly
+            for (auto* ap : getParameters())
+                if (auto* prm = dynamic_cast<juce::RangedAudioParameter*> (ap))
+                {
+                    const auto node = apvts.state.getChildWithProperty ("id", prm->getParameterID());
+                    if (node.isValid() && node.hasProperty ("value"))
+                        prm->setValueNotifyingHost (prm->convertTo0to1 ((float) (double) node.getProperty ("value")));
+                }
             currentPreset = juce::jlimit (0, presets::count - 1, (int) apvts.state.getProperty ("preset", 0));
             const auto path = apvts.state.getProperty ("userPreset", "").toString();
             userPresetFile = juce::File::isAbsolutePath (path) ? juce::File (path) : juce::File();
